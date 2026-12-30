@@ -827,50 +827,10 @@ const supabaseClient = window.supabase.createClient(
           examDate: ''
         }, legacyDefaults[item.key] || {}));
         
-        const routineBlocks = [
-          { id: 'rt_posting', label: 'Clinical Posting', start: '09:00', end: '12:30', days: [1, 2, 3, 4, 5, 6], enabled: true },
-        ];
-
-        const blocks = [
-          // Today (scheduled cleanly around 09:00–12:30 Clinical Posting)
-          { id: uid('b'), date: today, subjectId: 'subj_med', title: 'Cardiology — Heart failure & ECG basics', start: '06:30', end: '08:00', status: 'done', priority: 'high', notes: 'Revise JVP waves & murmurs table', loggedMin: 90 },
-          { id: uid('b'), date: today, subjectId: 'subj_ent', title: 'CSOM — Safe vs unsafe ear', start: '08:00', end: '08:45', status: 'done', priority: 'normal', notes: 'Cholesteatoma complications & PYQs', loggedMin: 45 },
-          { id: uid('b'), date: today, subjectId: 'subj_surg', title: 'General Surgery — Inguinal & femoral hernias', start: '14:00', end: '15:30', status: 'pending', priority: 'exam', notes: 'Anatomy of inguinal canal + repair steps', loggedMin: 0 },
-          { id: uid('b'), date: today, subjectId: 'subj_obg', title: 'Antepartum haemorrhage (placenta praevia vs abruption)', start: '16:00', end: '17:15', status: 'pending', priority: 'high', notes: 'Compare presentation & management flowchart', loggedMin: 0 },
-          { id: uid('b'), date: today, subjectId: 'subj_paeds', title: 'National Immunization Schedule & milestones', start: '18:00', end: '19:00', status: 'pending', priority: 'normal', notes: 'Gross vs fine motor milestones chart', loggedMin: 0 },
-          { id: uid('b'), date: today, subjectId: 'subj_ophth', title: 'Glaucoma — Open vs angle-closure management', start: '19:30', end: '20:15', status: 'pending', priority: 'normal', notes: 'IOP drugs mechanism quick review', loggedMin: 0 },
-          // Yesterday (-1)
-          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_med', title: 'Pulmonology — Asthma vs COPD guidelines', start: '06:30', end: '08:15', status: 'done', priority: 'high', notes: '', loggedMin: 105 },
-          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_surg', title: 'Acute abdomen & intestinal obstruction', start: '14:00', end: '15:30', status: 'done', priority: 'exam', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_obg', title: 'Preeclampsia & eclampsia protocol', start: '16:00', end: '17:30', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_paeds', title: 'Neonatal resuscitation (NRP) steps', start: '18:00', end: '19:00', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
-          // -2 days
-          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_med', title: 'Endocrinology — Diabetes & DKA management', start: '07:00', end: '08:45', status: 'done', priority: 'high', notes: '', loggedMin: 105 },
-          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_ophth', title: 'Cataract types & lens surgery complications', start: '14:00', end: '15:00', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
-          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_ent', title: 'Larynx anatomy & vocal cord palsies', start: '15:30', end: '16:30', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
-          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_surg', title: 'Thyroid & neck swellings case notes', start: '17:00', end: '18:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
-          // -3 days
-          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_obg', title: 'Normal labour mechanism & partograph', start: '07:00', end: '08:30', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_paeds', title: 'PEM, SAM & dehydration (WHO plans)', start: '14:00', end: '15:15', status: 'done', priority: 'exam', notes: '', loggedMin: 75 },
-          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_med', title: 'Nephrology — Nephrotic vs nephritic syndrome', start: '16:00', end: '17:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_ent', title: 'Acute tonsillitis & deep neck space infections', start: '18:00', end: '19:00', status: 'pending', priority: 'normal', notes: '', loggedMin: 0 },
-          // -4 days
-          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_surg', title: 'Hepatobiliary — Cholelithiasis & pancreatitis', start: '06:45', end: '08:15', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_med', title: 'Neurology — Stroke localisation & meningitis', start: '14:00', end: '15:30', status: 'done', priority: 'exam', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_obg', title: 'Contraception & ectopic pregnancy', start: '16:00', end: '17:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_ophth', title: 'Retinal detachment & diabetic retinopathy', start: '18:00', end: '19:00', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
-          // -5 days
-          { id: uid('b'), date: addDays(today, -5), subjectId: 'subj_paeds', title: 'Congenital heart diseases — Cyanotic vs acyanotic', start: '07:00', end: '08:30', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -5), subjectId: 'subj_surg', title: 'Breast carcinoma staging & management', start: '14:00', end: '15:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
-          { id: uid('b'), date: addDays(today, -5), subjectId: 'subj_ent', title: 'Tuning fork tests & pure-tone audiometry', start: '16:00', end: '17:00', status: 'done', priority: 'exam', notes: '', loggedMin: 60 },
-          // Tomorrow (+1)
-          { id: uid('b'), date: addDays(today, 1), subjectId: 'subj_med', title: 'Infectious diseases — TB & malaria regimens', start: '06:30', end: '08:00', status: 'pending', priority: 'high', notes: '', loggedMin: 0 },
-          { id: uid('b'), date: addDays(today, 1), subjectId: 'subj_surg', title: 'Shock, fluid resuscitation & blood transfusion', start: '14:00', end: '15:30', status: 'pending', priority: 'normal', notes: '', loggedMin: 0 },
-          { id: uid('b'), date: addDays(today, 1), subjectId: 'subj_obg', title: 'Postpartum haemorrhage (PPH) algorithm', start: '16:00', end: '17:15', status: 'pending', priority: 'exam', notes: '', loggedMin: 0 },
-        ];
+        const routineBlocks = [];
+        const blocks = [];
 
         const dailyNotes = {};
-        dailyNotes[today] = { energy: 4, text: 'Morning Medicine and ENT subjects done before Clinical Posting. Revise Surgery hernias and OBG flowcharts this afternoon.' };
 
         // Start with no saved templates. Users can create their own from the Today page.
         const template = [];
@@ -899,6 +859,37 @@ const supabaseClient = window.supabase.createClient(
         'Paediatrics revision',
         'Ophthalmology short subject'
       ]);
+      const PREINSTALLED_DEMO_BLOCK_TITLES = new Set([
+        'Cardiology — Heart failure & ECG basics',
+        'CSOM — Safe vs unsafe ear',
+        'General Surgery — Inguinal & femoral hernias',
+        'Antepartum haemorrhage (placenta praevia vs abruption)',
+        'National Immunization Schedule & milestones',
+        'Glaucoma — Open vs angle-closure management',
+        'Pulmonology — Asthma vs COPD guidelines',
+        'Acute abdomen & intestinal obstruction',
+        'Preeclampsia & eclampsia protocol',
+        'Neonatal resuscitation (NRP) steps',
+        'Endocrinology — Diabetes & DKA management',
+        'Cataract types & lens surgery complications',
+        'Larynx anatomy & vocal cord palsies',
+        'Thyroid & neck swellings case notes',
+        'Normal labour mechanism & partograph',
+        'PEM, SAM & dehydration (WHO plans)',
+        'Nephrology — Nephrotic vs nephritic syndrome',
+        'Acute tonsillitis & deep neck space infections',
+        'Hepatobiliary — Cholelithiasis & pancreatitis',
+        'Neurology — Stroke localisation & meningitis',
+        'Contraception & ectopic pregnancy',
+        'Retinal detachment & diabetic retinopathy',
+        'Congenital heart diseases — Cyanotic vs acyanotic',
+        'Breast carcinoma staging & management',
+        'Tuning fork tests & pure-tone audiometry',
+        'Infectious diseases — TB & malaria regimens',
+        'Shock, fluid resuscitation & blood transfusion',
+        'Postpartum haemorrhage (PPH) algorithm'
+      ]);
+      const PREINSTALLED_DEMO_NOTE = 'Morning Medicine and ENT subjects done before Clinical Posting. Revise Surgery hernias and OBG flowcharts this afternoon.';
 
       function normalizeState(parsed) {
         const defaults = buildDefaultState();
@@ -931,8 +922,16 @@ const supabaseClient = window.supabase.createClient(
         });
         const customSubjects = existingSubjects.filter(s => !usedIds.has(s.id));
         parsed.subjects = curriculumSubjects.concat(customSubjects);
-        parsed.routineBlocks = Array.isArray(parsed.routineBlocks) ? parsed.routineBlocks : defaults.routineBlocks;
+        parsed.routineBlocks = (Array.isArray(parsed.routineBlocks) ? parsed.routineBlocks : defaults.routineBlocks)
+          .filter(routine => routine.id !== 'rt_posting');
+        parsed.blocks = (Array.isArray(parsed.blocks) ? parsed.blocks : [])
+          .filter(block => !PREINSTALLED_DEMO_BLOCK_TITLES.has(String(block && block.title || '').trim()));
         parsed.dailyNotes = parsed.dailyNotes || {};
+        Object.keys(parsed.dailyNotes).forEach(date => {
+          if (parsed.dailyNotes[date] && parsed.dailyNotes[date].text === PREINSTALLED_DEMO_NOTE) {
+            delete parsed.dailyNotes[date];
+          }
+        });
         parsed.template = (Array.isArray(parsed.template) ? parsed.template : [])
           .filter(tpl => !PREINSTALLED_TEMPLATE_TITLES.has(String(tpl && tpl.title || '').trim()));
         parsed.settings = Object.assign({ dailyGoalHours: 6, focusMin: 25, shortMin: 5, longMin: 15, sound: true }, parsed.settings || {});
@@ -3236,3 +3235,4 @@ const supabaseClient = window.supabase.createClient(
   </script>
 </body>
 </html>
+
