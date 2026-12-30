@@ -765,17 +765,53 @@ const supabaseClient = window.supabase.createClient(
         return found ? found.css : 'var(--chart-1)';
       }
 
+      const CBME_2019_SUBJECTS = [
+        { key: 'anatomy', name: 'Human Anatomy', phase: 'Phase I', aliases: ['Human Anatomy', 'Anatomy'] },
+        { key: 'physiology', name: 'Physiology', phase: 'Phase I', aliases: ['Physiology'] },
+        { key: 'biochemistry', name: 'Biochemistry', phase: 'Phase I', aliases: ['Biochemistry'] },
+        { key: 'community-medicine', name: 'Community Medicine', phase: 'Phases I–III Part I', aliases: ['Community Medicine', 'Community Health', 'PSM', 'Preventive and Social Medicine'] },
+        { key: 'pathology', name: 'Pathology', phase: 'Phase II', aliases: ['Pathology'] },
+        { key: 'pharmacology', name: 'Pharmacology', phase: 'Phase II', aliases: ['Pharmacology'] },
+        { key: 'microbiology', name: 'Microbiology', phase: 'Phase II', aliases: ['Microbiology'] },
+        { key: 'forensic-medicine', name: 'Forensic Medicine and Toxicology', phase: 'Phases II–III Part I', aliases: ['Forensic Medicine', 'Forensic Medicine and Toxicology', 'FMT'] },
+        { key: 'general-medicine', name: 'General Medicine', phase: 'Phase III', aliases: ['Medicine', 'General Medicine'] },
+        { key: 'general-surgery', name: 'General Surgery', phase: 'Phase III', aliases: ['Surgery', 'General Surgery'] },
+        { key: 'obstetrics-gynaecology', name: 'Obstetrics & Gynaecology', phase: 'Phase III', aliases: ['OBG', 'Obstetrics and Gynaecology', 'Obstetrics & Gynaecology', 'Obstetrics and Gynecology', 'Obstetrics & Gynecology'] },
+        { key: 'pediatrics', name: 'Pediatrics', phase: 'Phase III', aliases: ['Pediatrics', 'Paediatrics'] },
+        { key: 'orthopaedics', name: 'Orthopaedics', phase: 'Phase III', aliases: ['Orthopaedics', 'Orthopedics'] },
+        { key: 'dermatology', name: 'Dermatology', phase: 'Phase III', aliases: ['Dermatology', 'Dermatology Venereology and Leprosy', 'DVL'] },
+        { key: 'otorhinolaryngology', name: 'Otorhinolaryngology (ENT)', phase: 'Phase III Part I', aliases: ['ENT', 'Otorhinolaryngology', 'Otorhinolaryngology (ENT)'] },
+        { key: 'ophthalmology', name: 'Ophthalmology', phase: 'Phase III Part I', aliases: ['Ophthalmology'] },
+        { key: 'psychiatry', name: 'Psychiatry', phase: 'Phase III', aliases: ['Psychiatry'] },
+        { key: 'respiratory-medicine', name: 'Respiratory Medicine', phase: 'Phase III', aliases: ['Respiratory Medicine', 'Pulmonology'] },
+        { key: 'radiodiagnosis-radiotherapy', name: 'Radiodiagnosis & Radiotherapy', phase: 'Phase III', aliases: ['Radiodiagnosis', 'Radiology', 'Radiodiagnosis and Radiotherapy', 'Radiodiagnosis & Radiotherapy'] },
+        { key: 'anaesthesiology', name: 'Anaesthesiology', phase: 'Phase III', aliases: ['Anaesthesiology', 'Anesthesiology', 'Anesthesia', 'Anaesthesia'] },
+        { key: 'dentistry', name: 'Dentistry', phase: 'Phase III Part II (allied)', aliases: ['Dentistry'] },
+        { key: 'physical-medicine-rehabilitation', name: 'Physical Medicine & Rehabilitation', phase: 'Phase III Part II (allied)', aliases: ['Physical Medicine and Rehabilitation', 'Physical Medicine & Rehabilitation', 'PM&R', 'PMR'] }
+      ];
+
+      function normalizeSubjectName(name) {
+        return String(name || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+      }
       function buildDefaultState() {
         const today = toDateKey(new Date());
-        const subjects = [
-          { id: 'subj_med', name: 'Medicine', color: 'chart-1', weeklyTargetHours: 12, examDate: addDays(today, 32) },
-          { id: 'subj_surg', name: 'Surgery', color: 'chart-2', weeklyTargetHours: 10, examDate: addDays(today, 36) },
-          { id: 'subj_obg', name: 'OBG', color: 'chart-3', weeklyTargetHours: 8, examDate: addDays(today, 40) },
-          { id: 'subj_paeds', name: 'Paediatrics', color: 'chart-4', weeklyTargetHours: 6, examDate: addDays(today, 44) },
-          { id: 'subj_ophth', name: 'Ophthalmology', color: 'chart-5', weeklyTargetHours: 4, examDate: addDays(today, 48) },
-          { id: 'subj_ent', name: 'ENT', color: 'chart-6', weeklyTargetHours: 4, examDate: addDays(today, 52) },
-        ];
-
+        const legacyDefaults = {
+          'general-medicine': { id: 'subj_med', weeklyTargetHours: 12, examDate: addDays(today, 32) },
+          'general-surgery': { id: 'subj_surg', weeklyTargetHours: 10, examDate: addDays(today, 36) },
+          'obstetrics-gynaecology': { id: 'subj_obg', weeklyTargetHours: 8, examDate: addDays(today, 40) },
+          'pediatrics': { id: 'subj_paeds', weeklyTargetHours: 6, examDate: addDays(today, 44) },
+          'ophthalmology': { id: 'subj_ophth', weeklyTargetHours: 4, examDate: addDays(today, 48) },
+          'otorhinolaryngology': { id: 'subj_ent', weeklyTargetHours: 4, examDate: addDays(today, 52) }
+        };
+        const subjects = CBME_2019_SUBJECTS.map((item, index) => Object.assign({
+          id: 'cbme2019_' + item.key,
+          name: item.name,
+          curriculumPhase: item.phase,
+          color: COLOR_SLOTS[index % COLOR_SLOTS.length].id,
+          weeklyTargetHours: 5,
+          examDate: ''
+        }, legacyDefaults[item.key] || {}));
+        
         const routineBlocks = [
           { id: 'rt_posting', label: 'Clinical Posting', start: '09:00', end: '12:30', days: [1, 2, 3, 4, 5, 6], enabled: true },
         ];
@@ -848,20 +884,41 @@ const supabaseClient = window.supabase.createClient(
 
       function normalizeState(parsed) {
         const defaults = buildDefaultState();
-        parsed.subjects = parsed.subjects.map((s, idx) => Object.assign({
+        const existingSubjects = (Array.isArray(parsed.subjects) ? parsed.subjects : []).map((s, idx) => Object.assign({
           id: uid('subj'),
           name: `Subject ${idx + 1}`,
           color: COLOR_SLOTS[idx % COLOR_SLOTS.length].id,
           weeklyTargetHours: 5,
-          examDate: '',
+          examDate: ''
         }, s));
+        const usedIds = new Set();
+        const curriculumSubjects = CBME_2019_SUBJECTS.map((item, idx) => {
+          const aliases = new Set(item.aliases.map(normalizeSubjectName));
+          const existing = existingSubjects.find(s => !usedIds.has(s.id) && aliases.has(normalizeSubjectName(s.name)));
+          if (existing) {
+            usedIds.add(existing.id);
+            existing.name = item.name;
+            existing.curriculumPhase = item.phase;
+            return existing;
+          }
+          const fallback = defaults.subjects[idx];
+          return {
+            id: fallback.id,
+            name: item.name,
+            curriculumPhase: item.phase,
+            color: fallback.color,
+            weeklyTargetHours: fallback.weeklyTargetHours,
+            examDate: ''
+          };
+        });
+        const customSubjects = existingSubjects.filter(s => !usedIds.has(s.id));
+        parsed.subjects = curriculumSubjects.concat(customSubjects);
         parsed.routineBlocks = Array.isArray(parsed.routineBlocks) ? parsed.routineBlocks : defaults.routineBlocks;
         parsed.dailyNotes = parsed.dailyNotes || {};
         parsed.template = Array.isArray(parsed.template) ? parsed.template : [];
         parsed.settings = Object.assign({ dailyGoalHours: 6, focusMin: 25, shortMin: 5, longMin: 15, sound: true }, parsed.settings || {});
         return parsed;
       }
-
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -910,7 +967,11 @@ const supabaseClient = window.supabase.createClient(
         if (error) throw error;
 
         if (data && data.state) {
+          const oldStateJson = JSON.stringify(data.state);
           state = normalizeState(data.state);
+          if (JSON.stringify(state) !== oldStateJson) {
+            await saveCloudState(JSON.parse(JSON.stringify(state)), user.id);
+          }
         } else {
           let previousOwner = null;
           try { previousOwner = localStorage.getItem(LOCAL_OWNER_KEY); } catch (err) { /* ignore */ }
@@ -1909,7 +1970,7 @@ const supabaseClient = window.supabase.createClient(
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-lg font-semibold tracking-[-0.015em]">Subjects</h2>
-                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Weekly study targets, exam countdowns, and quick scheduling.</p>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">CBME 2019 subjects by professional phase, with weekly targets and exam countdowns.</p>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" data-action="open-plan" class="btn-soft h-9 px-3.5 text-xs">Edit targets</button>
@@ -1947,6 +2008,7 @@ const supabaseClient = window.supabase.createClient(
                               style="background-color:${softBg(c, 15)}; color:${c};">${escapeHtml(mono)}</span>
                             <div class="min-w-0">
                               <h3 class="text-sm font-semibold truncate">${escapeHtml(subj.name)}</h3>
+                              ${subj.curriculumPhase ? `<div class="text-[10px] text-[var(--primary)] mt-0.5">${escapeHtml(subj.curriculumPhase)}</div>` : ``}
                               ${subj.examDate
                                 ? `<div class="text-xs tabular-nums mt-0.5 ${examDays !== null && examDays >= 0 && examDays <= 14 ? 'text-[var(--warning)] font-medium' : 'text-[var(--muted-foreground)]'}">${formatMonthDay(subj.examDate)} · ${formatExamCountdown(subj.examDate)}</div>`
                                 : `<div class="text-xs text-[var(--muted-foreground)] mt-0.5">No exam date</div>`
