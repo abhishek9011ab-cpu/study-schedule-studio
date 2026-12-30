@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Study Schedule Tracker</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      letter-spacing: -0.006em;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Soft aesthetic semantic surfaces (theme-aware via color-mix) */
+    .surface-soft {
+      background-color: color-mix(in srgb, var(--foreground) 3.5%, var(--card));
+    }
+    .surface-recessed {
+      background-color: color-mix(in srgb, var(--foreground) 4.5%, transparent);
+    }
+    .surface-hover:hover {
+      background-color: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+    }
+    .border-subtle {
+      border-color: color-mix(in srgb, var(--border) 78%, transparent);
+    }
+    .divide-subtle > :not([hidden]) ~ :not([hidden]) {
+      border-color: color-mix(in srgb, var(--border) 68%, transparent);
+    }
+
+    /* Soft tinted status pills */
+    .tint-primary { background-color: color-mix(in srgb, var(--primary) 10%, transparent); }
+    .tint-success { background-color: color-mix(in srgb, var(--success) 11%, transparent); }
+    .tint-warning { background-color: color-mix(in srgb, var(--warning) 12%, transparent); }
+    .tint-error { background-color: color-mix(in srgb, var(--error) 11%, transparent); }
+    .tint-card-hover:hover { background-color: color-mix(in srgb, var(--foreground) 3.5%, transparent); }
+
+    /* Standardized card system */
+    .app-card {
+      background-color: var(--card);
+      border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+      border-radius: 1.25rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025), 0 8px 24px -18px rgba(0, 0, 0, 0.12);
+    }
+    .app-card-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    /* Standardized controls */
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-radius: 0.75rem;
+      font-weight: 500;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      transition: opacity 0.16s ease, transform 0.12s ease;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: scale(0.985); }
+
+    .btn-soft {
+      background-color: var(--card);
+      color: var(--foreground);
+      border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+      border-radius: 0.75rem;
+      font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-soft:hover {
+      background-color: color-mix(in srgb, var(--foreground) 3.5%, var(--card));
+      border-color: var(--border);
+    }
+
+    .btn-icon {
+      border-radius: 0.625rem;
+      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-icon:hover {
+      background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+      color: var(--foreground);
+    }
+
+    .field-input {
+      width: 100%;
+      background-color: color-mix(in srgb, var(--foreground) 3%, var(--background));
+      border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+      border-radius: 0.75rem;
+      color: var(--foreground);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .field-input:focus {
+      outline: none;
+      background-color: var(--card);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+
+    /* Segmented pill nav */
+    .tab-pill-active {
+      background-color: var(--card);
+      color: var(--foreground);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
+    }
+
+    /* Minimal modern toggle switch */
+    .switch-input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 2.25rem;
+      height: 1.25rem;
+      border-radius: 9999px;
+      background-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .switch-input::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: calc(1.25rem - 4px);
+      height: calc(1.25rem - 4px);
+      border-radius: 9999px;
+      background-color: var(--card);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s ease;
+    }
+    .switch-input:checked {
+      background-color: var(--primary);
+    }
+    .switch-input:checked::after {
+      transform: translateX(1rem);
+    }
+
+    /* Range slider polish */
+    input[type="range"] {
+      height: 6px;
+      border-radius: 9999px;
+    }
+
+    .ring-transition { transition: stroke-dashoffset 0.35s ease; }
+    .fade-in {
+      animation: fadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .scroll-strip { scrollbar-width: none; }
+    .scroll-strip::-webkit-scrollbar { display: none; }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.32);
+      backdrop-filter: blur(4px);
+    }
+    .modal-sheet {
+      background-color: var(--card);
+      border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.28);
+    }
+    input[type="time"], input[type="date"] {
+      color-scheme: light dark;
+    }
+    /* Subtle row action reveal on desktop while staying accessible on touch */
+    @media (hover: hover) {
+      .row-actions { opacity: 0.55; transition: opacity 0.15s ease; }
+      .group:hover .row-actions, .row-actions:focus-within { opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div id="app" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 space-y-6 min-w-0">
+
+    <!-- Top Header -->
+    <header class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl tint-primary flex items-center justify-center text-[var(--primary)] shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="17" rx="3.5"></rect>
+              <line x1="16" y1="2.5" x2="16" y2="6"></line>
+              <line x1="8" y1="2.5" x2="8" y2="6"></line>
+              <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+              <path d="M9 15l2 2 4-4"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-tight truncate">Study Schedule</h1>
+            <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">Daily planner &amp; focus tracker</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-settings" type="button" title="Settings &amp; data" aria-label="Settings and data"
+            class="btn-soft h-9 w-9 flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button id="btn-add-block" type="button"
+            class="btn-primary h-9 px-4 text-sm flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add block</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented Pill Navigation + Active Timer Pill -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <nav role="tablist" aria-label="Views"
+          class="inline-flex items-center gap-1 p-1 rounded-2xl surface-recessed border border-subtle overflow-x-auto scroll-strip whitespace-nowrap max-w-full">
+          <button type="button" role="tab" data-tab="today"
+            class="tab-btn h-8 px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15.5 14"></polyline>
+            </svg>
+            Today
+          </button>
+          <button type="button" role="tab" data-tab="week"
+            class="tab-btn h-8 px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            Week
+          </button>
+          <button type="button" role="tab" data-tab="subjects"
+            class="tab-btn h-8 px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            Subjects
+          </button>
+          <button type="button" role="tab" data-tab="plan"
+            class="tab-btn h-8 px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            Plan
+          </button>
+        </nav>
+
+        <button id="mini-timer-pill" type="button"
+          class="hidden h-8 px-3 rounded-full bg-[var(--card)] border border-subtle text-xs font-medium flex items-center gap-2 hover:border-[var(--primary)] transition-colors shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+          <span id="mini-timer-label" class="max-w-[140px] truncate text-[var(--muted-foreground)]">Focus</span>
+          <span id="mini-timer-time" class="font-mono tabular-nums text-[var(--foreground)]">25:00</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="min-w-0"></main>
+  </div>
+
+  <!-- Block Add / Edit Modal -->
+  <div id="block-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0" data-close-modal="block-modal"></div>
+    <div class="modal-sheet relative w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-subtle">
+        <h2 id="block-modal-title" class="text-base font-semibold tracking-[-0.01em]">Add study block</h2>
+        <button type="button" data-close-modal="block-modal" aria-label="Close" class="btn-icon w-8 h-8">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="block-form" class="p-6 space-y-4">
+        <input type="hidden" id="block-id" />
+        <div>
+          <label for="block-title" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Topic or task</label>
+          <input id="block-title" type="text" required maxlength="100" placeholder="e.g., Medicine — Heart failure &amp; ECG review"
+            class="field-input h-10 px-3.5 text-sm placeholder:text-[var(--placeholder)]" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="block-subject" class="text-xs font-medium text-[var(--muted-foreground)]">Subject</label>
+              <button type="button" id="btn-quick-subject" class="text-xs font-medium text-[var(--link)] hover:underline">+ New subject</button>
+            </div>
+            <select id="block-subject" required class="field-input h-10 px-3 text-sm"></select>
+          </div>
+          <div>
+            <label for="block-date" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Date</label>
+            <input id="block-date" type="date" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="block-start" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Start time</label>
+            <input id="block-start" type="time" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="block-end" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">End time</label>
+            <input id="block-end" type="time" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <div id="block-time-feedback" class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 -mt-0.5">
+          <span id="block-duration-preview" class="tabular-nums">Duration: 1h 00m</span>
+          <span id="block-overlap-warning" class="hidden text-[var(--warning)] tint-warning px-2 py-0.5 rounded-full font-medium">Overlaps another block</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="block-priority" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Priority</label>
+            <select id="block-priority" class="field-input h-10 px-3 text-sm">
+              <option value="normal">Normal</option>
+              <option value="high">High priority</option>
+              <option value="exam">Exam prep</option>
+            </select>
+          </div>
+          <div id="block-repeat-group">
+            <label for="block-repeat" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Repeat</label>
+            <select id="block-repeat" class="field-input h-10 px-3 text-sm">
+              <option value="none">Just this day</option>
+              <option value="weekdays">Mon–Fri this week</option>
+              <option value="week">Every day (7 days)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="block-notes" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Notes or resources (optional)</label>
+          <textarea id="block-notes" rows="2" maxlength="300" placeholder="Textbook pages, clinical cases, MCQs, or PYQs..."
+            class="field-input px-3.5 py-2.5 text-sm placeholder:text-[var(--placeholder)] resize-none"></textarea>
+        </div>
+
+        <div id="block-form-error" class="hidden text-xs text-[var(--error)] font-medium"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-subtle">
+          <button type="button" data-close-modal="block-modal" class="btn-soft h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="btn-primary h-9 px-4 text-sm">Save block</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Subject Add / Edit Modal -->
+  <div id="subject-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0" data-close-modal="subject-modal"></div>
+    <div class="modal-sheet relative w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-subtle">
+        <h2 id="subject-modal-title" class="text-base font-semibold tracking-[-0.01em]">Add subject</h2>
+        <button type="button" data-close-modal="subject-modal" aria-label="Close" class="btn-icon w-8 h-8">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="subject-form" class="p-6 space-y-4">
+        <input type="hidden" id="subject-id" />
+        <div>
+          <label for="subject-name" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Subject name</label>
+          <input id="subject-name" type="text" required maxlength="40" placeholder="e.g., Orthopaedics"
+            class="field-input h-10 px-3.5 text-sm placeholder:text-[var(--placeholder)]" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="subject-target" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Weekly target (hours)</label>
+            <input id="subject-target" type="number" min="0.5" max="60" step="0.5" required value="5"
+              class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="subject-exam-date" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Exam date (optional)</label>
+            <input id="subject-exam-date" type="date" class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs font-medium text-[var(--muted-foreground)] mb-2.5">Soft accent color</span>
+          <div id="subject-color-picker" class="flex flex-wrap gap-2.5"></div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-subtle">
+          <button type="button" data-close-modal="subject-modal" class="btn-soft h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="btn-primary h-9 px-4 text-sm">Save subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Clinical Posting / Routine Block Modal -->
+  <div id="routine-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0" data-close-modal="routine-modal"></div>
+    <div class="modal-sheet relative w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-subtle">
+        <h2 id="routine-modal-title" class="text-base font-semibold tracking-[-0.01em]">Add fixed timing</h2>
+        <button type="button" data-close-modal="routine-modal" aria-label="Close" class="btn-icon w-8 h-8">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="routine-form" class="p-6 space-y-4">
+        <input type="hidden" id="routine-id" />
+        <div>
+          <label for="routine-label" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Label</label>
+          <input id="routine-label" type="text" required maxlength="60" placeholder="e.g., Clinical Posting, Lectures, OPD"
+            class="field-input h-10 px-3.5 text-sm placeholder:text-[var(--placeholder)]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="routine-start" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Start time</label>
+            <input id="routine-start" type="time" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="routine-end" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">End time</label>
+            <input id="routine-end" type="time" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs font-medium text-[var(--muted-foreground)] mb-2">Active days</span>
+          <div id="routine-days-picker" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+        <div id="routine-form-error" class="hidden text-xs text-[var(--error)] font-medium"></div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-subtle">
+          <button type="button" data-close-modal="routine-modal" class="btn-soft h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="btn-primary h-9 px-4 text-sm">Save timing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Template Slot Modal -->
+  <div id="template-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0" data-close-modal="template-modal"></div>
+    <div class="modal-sheet relative w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-subtle">
+        <h2 id="template-modal-title" class="text-base font-semibold tracking-[-0.01em]">Add template slot</h2>
+        <button type="button" data-close-modal="template-modal" aria-label="Close" class="btn-icon w-8 h-8">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="template-form" class="p-6 space-y-4">
+        <input type="hidden" id="template-index" />
+        <div>
+          <label for="template-title" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Default topic or block title</label>
+          <input id="template-title" type="text" required maxlength="100" placeholder="e.g., Medicine theory + case notes"
+            class="field-input h-10 px-3.5 text-sm placeholder:text-[var(--placeholder)]" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="template-subject" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Subject</label>
+            <select id="template-subject" required class="field-input h-10 px-3 text-sm"></select>
+          </div>
+          <div>
+            <label for="template-priority" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Priority</label>
+            <select id="template-priority" class="field-input h-10 px-3 text-sm">
+              <option value="normal">Normal</option>
+              <option value="high">High priority</option>
+              <option value="exam">Exam prep</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="template-start" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Start time</label>
+            <input id="template-start" type="time" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="template-end" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">End time</label>
+            <input id="template-end" type="time" required class="field-input h-10 px-3 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div id="template-form-error" class="hidden text-xs text-[var(--error)] font-medium"></div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-subtle">
+          <button type="button" data-close-modal="template-modal" class="btn-soft h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="btn-primary h-9 px-4 text-sm">Save slot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings & Data Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0" data-close-modal="settings-modal"></div>
+    <div class="modal-sheet relative w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-subtle">
+        <h2 class="text-base font-semibold tracking-[-0.01em]">Settings &amp; data</h2>
+        <button type="button" data-close-modal="settings-modal" aria-label="Close" class="btn-icon w-8 h-8">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="setting-daily-goal" class="text-sm font-medium">Daily study goal</label>
+            <span id="setting-daily-goal-label" class="text-xs font-mono font-semibold tabular-nums text-[var(--primary)] tint-primary px-2 py-0.5 rounded-full">6.0h</span>
+          </div>
+          <input id="setting-daily-goal" type="range" min="1" max="12" step="0.5" class="w-full accent-[var(--primary)]" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 pt-4 border-t border-subtle">
+          <div>
+            <label for="setting-focus-min" class="block text-xs text-[var(--muted-foreground)] mb-1.5">Focus (m)</label>
+            <input id="setting-focus-min" type="number" min="5" max="120" step="5" class="field-input h-9 px-2.5 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="setting-short-min" class="block text-xs text-[var(--muted-foreground)] mb-1.5">Short (m)</label>
+            <input id="setting-short-min" type="number" min="1" max="30" step="1" class="field-input h-9 px-2.5 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="setting-long-min" class="block text-xs text-[var(--muted-foreground)] mb-1.5">Long (m)</label>
+            <input id="setting-long-min" type="number" min="5" max="60" step="5" class="field-input h-9 px-2.5 text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 pt-4 border-t border-subtle cursor-pointer">
+          <div>
+            <div class="text-sm font-medium">Timer completion chime</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Plays a gentle tone when a session ends</div>
+          </div>
+          <input id="setting-sound" type="checkbox" class="switch-input" />
+        </label>
+
+        <div class="space-y-2.5 pt-4 border-t border-subtle">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">Templates</div>
+          <button id="btn-save-template" type="button"
+            class="btn-soft w-full h-10 px-3.5 text-xs sm:text-sm text-left flex items-center justify-between">
+            <span>Save current day as reusable template</span>
+            <span id="template-count" class="text-xs text-[var(--muted-foreground)] tabular-nums"></span>
+          </button>
+        </div>
+
+        <div class="space-y-2.5 pt-4 border-t border-subtle">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">Backup &amp; reset</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export" type="button" class="btn-soft h-9 px-3 text-xs">Export JSON</button>
+            <button id="btn-import" type="button" class="btn-soft h-9 px-3 text-xs">Import JSON</button>
+            <input id="import-file" type="file" accept="application/json" class="hidden" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-reset-demo" type="button" class="btn-soft h-9 px-3 text-xs">Restore sample data</button>
+            <button id="btn-clear-all" type="button"
+              class="h-9 px-3 rounded-xl text-xs font-medium text-[var(--error)] tint-error hover:opacity-85 transition-opacity">Clear all data</button>
+          </div>
+        </div>
+
+        <div class="text-xs text-[var(--muted-foreground)] pt-4 border-t border-subtle flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span>Shortcuts</span>
+          <span><kbd class="px-1.5 py-0.5 rounded-md surface-recessed border border-subtle font-mono">N</kbd> New</span>
+          <span><kbd class="px-1.5 py-0.5 rounded-md surface-recessed border border-subtle font-mono">T</kbd> Today</span>
+          <span><kbd class="px-1.5 py-0.5 rounded-md surface-recessed border border-subtle font-mono">&larr;&rarr;</kbd> Day</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] px-4 py-2.5 rounded-full modal-sheet flex items-center gap-3 text-xs sm:text-sm fade-in">
+    <span id="toast-message" class="truncate"></span>
+    <button id="toast-action" type="button" class="hidden text-xs font-semibold text-[var(--primary)] hover:underline shrink-0">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'study_schedule_tracker_v3';
+      const LEGACY_STORAGE_KEY = 'study_schedule_tracker_v2';
+      const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      const COLOR_SLOTS = [
+        { id: 'chart-1', label: 'Color 1', css: 'var(--chart-1)' },
+        { id: 'chart-2', label: 'Color 2', css: 'var(--chart-2)' },
+        { id: 'chart-3', label: 'Color 3', css: 'var(--chart-3)' },
+        { id: 'chart-4', label: 'Color 4', css: 'var(--chart-4)' },
+        { id: 'chart-5', label: 'Color 5', css: 'var(--chart-5)' },
+        { id: 'chart-6', label: 'Color 6', css: 'var(--chart-6)' },
+      ];
+
+      // --- Date utilities (local timezone) ---
+      function toDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(key, delta) {
+        const dt = parseDateKey(key);
+        dt.setDate(dt.getDate() + delta);
+        return toDateKey(dt);
+      }
+
+      function getWeekStart(key) {
+        // Monday-based week
+        const dt = parseDateKey(key);
+        const day = dt.getDay(); // 0=Sun..6=Sat
+        const diff = day === 0 ? -6 : 1 - day;
+        dt.setDate(dt.getDate() + diff);
+        return toDateKey(dt);
+      }
+
+      function formatLongDate(key) {
+        return parseDateKey(key).toLocaleDateString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        });
+      }
+
+      function formatDayShort(key) {
+        return parseDateKey(key).toLocaleDateString(undefined, { weekday: 'short' });
+      }
+
+      function formatMonthDay(key) {
+        return parseDateKey(key).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      }
+
+      function timeToMin(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return 0;
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+      }
+
+      function minToDuration(min) {
+        const m = Math.max(0, Math.round(min));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (h === 0) return `${rem}m`;
+        if (rem === 0) return `${h}h`;
+        return `${h}h ${rem}m`;
+      }
+
+      function formatHoursShort(min) {
+        const hrs = min / 60;
+        if (hrs === 0) return '0h';
+        if (Math.abs(hrs - Math.round(hrs)) < 0.05) return `${Math.round(hrs)}h`;
+        return `${hrs.toFixed(1)}h`;
+      }
+
+      function formatClock(totalSeconds) {
+        const s = Math.max(0, Math.floor(totalSeconds));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function colorVar(colorId) {
+        const found = COLOR_SLOTS.find(c => c.id === colorId);
+        return found ? found.css : 'var(--chart-1)';
+      }
+
+      function buildDefaultState() {
+        const today = toDateKey(new Date());
+        const subjects = [
+          { id: 'subj_med', name: 'Medicine', color: 'chart-1', weeklyTargetHours: 12, examDate: addDays(today, 32) },
+          { id: 'subj_surg', name: 'Surgery', color: 'chart-2', weeklyTargetHours: 10, examDate: addDays(today, 36) },
+          { id: 'subj_obg', name: 'OBG', color: 'chart-3', weeklyTargetHours: 8, examDate: addDays(today, 40) },
+          { id: 'subj_paeds', name: 'Paediatrics', color: 'chart-4', weeklyTargetHours: 6, examDate: addDays(today, 44) },
+          { id: 'subj_ophth', name: 'Ophthalmology', color: 'chart-5', weeklyTargetHours: 4, examDate: addDays(today, 48) },
+          { id: 'subj_ent', name: 'ENT', color: 'chart-6', weeklyTargetHours: 4, examDate: addDays(today, 52) },
+        ];
+
+        const routineBlocks = [
+          { id: 'rt_posting', label: 'Clinical Posting', start: '09:00', end: '12:30', days: [1, 2, 3, 4, 5, 6], enabled: true },
+        ];
+
+        const blocks = [
+          // Today (scheduled cleanly around 09:00–12:30 Clinical Posting)
+          { id: uid('b'), date: today, subjectId: 'subj_med', title: 'Cardiology — Heart failure & ECG basics', start: '06:30', end: '08:00', status: 'done', priority: 'high', notes: 'Revise JVP waves & murmurs table', loggedMin: 90 },
+          { id: uid('b'), date: today, subjectId: 'subj_ent', title: 'CSOM — Safe vs unsafe ear', start: '08:00', end: '08:45', status: 'done', priority: 'normal', notes: 'Cholesteatoma complications & PYQs', loggedMin: 45 },
+          { id: uid('b'), date: today, subjectId: 'subj_surg', title: 'General Surgery — Inguinal & femoral hernias', start: '14:00', end: '15:30', status: 'pending', priority: 'exam', notes: 'Anatomy of inguinal canal + repair steps', loggedMin: 0 },
+          { id: uid('b'), date: today, subjectId: 'subj_obg', title: 'Antepartum haemorrhage (placenta praevia vs abruption)', start: '16:00', end: '17:15', status: 'pending', priority: 'high', notes: 'Compare presentation & management flowchart', loggedMin: 0 },
+          { id: uid('b'), date: today, subjectId: 'subj_paeds', title: 'National Immunization Schedule & milestones', start: '18:00', end: '19:00', status: 'pending', priority: 'normal', notes: 'Gross vs fine motor milestones chart', loggedMin: 0 },
+          { id: uid('b'), date: today, subjectId: 'subj_ophth', title: 'Glaucoma — Open vs angle-closure management', start: '19:30', end: '20:15', status: 'pending', priority: 'normal', notes: 'IOP drugs mechanism quick review', loggedMin: 0 },
+          // Yesterday (-1)
+          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_med', title: 'Pulmonology — Asthma vs COPD guidelines', start: '06:30', end: '08:15', status: 'done', priority: 'high', notes: '', loggedMin: 105 },
+          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_surg', title: 'Acute abdomen & intestinal obstruction', start: '14:00', end: '15:30', status: 'done', priority: 'exam', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_obg', title: 'Preeclampsia & eclampsia protocol', start: '16:00', end: '17:30', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -1), subjectId: 'subj_paeds', title: 'Neonatal resuscitation (NRP) steps', start: '18:00', end: '19:00', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
+          // -2 days
+          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_med', title: 'Endocrinology — Diabetes & DKA management', start: '07:00', end: '08:45', status: 'done', priority: 'high', notes: '', loggedMin: 105 },
+          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_ophth', title: 'Cataract types & lens surgery complications', start: '14:00', end: '15:00', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
+          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_ent', title: 'Larynx anatomy & vocal cord palsies', start: '15:30', end: '16:30', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
+          { id: uid('b'), date: addDays(today, -2), subjectId: 'subj_surg', title: 'Thyroid & neck swellings case notes', start: '17:00', end: '18:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
+          // -3 days
+          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_obg', title: 'Normal labour mechanism & partograph', start: '07:00', end: '08:30', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_paeds', title: 'PEM, SAM & dehydration (WHO plans)', start: '14:00', end: '15:15', status: 'done', priority: 'exam', notes: '', loggedMin: 75 },
+          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_med', title: 'Nephrology — Nephrotic vs nephritic syndrome', start: '16:00', end: '17:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -3), subjectId: 'subj_ent', title: 'Acute tonsillitis & deep neck space infections', start: '18:00', end: '19:00', status: 'pending', priority: 'normal', notes: '', loggedMin: 0 },
+          // -4 days
+          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_surg', title: 'Hepatobiliary — Cholelithiasis & pancreatitis', start: '06:45', end: '08:15', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_med', title: 'Neurology — Stroke localisation & meningitis', start: '14:00', end: '15:30', status: 'done', priority: 'exam', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_obg', title: 'Contraception & ectopic pregnancy', start: '16:00', end: '17:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -4), subjectId: 'subj_ophth', title: 'Retinal detachment & diabetic retinopathy', start: '18:00', end: '19:00', status: 'done', priority: 'normal', notes: '', loggedMin: 60 },
+          // -5 days
+          { id: uid('b'), date: addDays(today, -5), subjectId: 'subj_paeds', title: 'Congenital heart diseases — Cyanotic vs acyanotic', start: '07:00', end: '08:30', status: 'done', priority: 'high', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -5), subjectId: 'subj_surg', title: 'Breast carcinoma staging & management', start: '14:00', end: '15:30', status: 'done', priority: 'normal', notes: '', loggedMin: 90 },
+          { id: uid('b'), date: addDays(today, -5), subjectId: 'subj_ent', title: 'Tuning fork tests & pure-tone audiometry', start: '16:00', end: '17:00', status: 'done', priority: 'exam', notes: '', loggedMin: 60 },
+          // Tomorrow (+1)
+          { id: uid('b'), date: addDays(today, 1), subjectId: 'subj_med', title: 'Infectious diseases — TB & malaria regimens', start: '06:30', end: '08:00', status: 'pending', priority: 'high', notes: '', loggedMin: 0 },
+          { id: uid('b'), date: addDays(today, 1), subjectId: 'subj_surg', title: 'Shock, fluid resuscitation & blood transfusion', start: '14:00', end: '15:30', status: 'pending', priority: 'normal', notes: '', loggedMin: 0 },
+          { id: uid('b'), date: addDays(today, 1), subjectId: 'subj_obg', title: 'Postpartum haemorrhage (PPH) algorithm', start: '16:00', end: '17:15', status: 'pending', priority: 'exam', notes: '', loggedMin: 0 },
+        ];
+
+        const dailyNotes = {};
+        dailyNotes[today] = { energy: 4, text: 'Morning Medicine and ENT blocks done before Clinical Posting. Revise Surgery hernias and OBG flowcharts this afternoon.' };
+
+        const template = [
+          { subjectId: 'subj_med', title: 'Medicine theory + case notes', start: '06:30', end: '08:00', priority: 'high', notes: '' },
+          { subjectId: 'subj_ent', title: 'ENT short block + MCQs', start: '08:00', end: '08:45', priority: 'normal', notes: '' },
+          { subjectId: 'subj_surg', title: 'Surgery core topic + PYQs', start: '14:00', end: '15:30', priority: 'high', notes: '' },
+          { subjectId: 'subj_obg', title: 'OBG topic review', start: '16:00', end: '17:15', priority: 'normal', notes: '' },
+          { subjectId: 'subj_paeds', title: 'Paediatrics revision', start: '18:00', end: '19:00', priority: 'normal', notes: '' },
+          { subjectId: 'subj_ophth', title: 'Ophthalmology short block', start: '19:30', end: '20:15', priority: 'normal', notes: '' },
+        ];
+
+        return {
+          subjects,
+          routineBlocks,
+          blocks,
+          dailyNotes,
+          template,
+          settings: {
+            dailyGoalHours: 6,
+            focusMin: 25,
+            shortMin: 5,
+            longMin: 15,
+            sound: true,
+          },
+        };
+      }
+
+      function normalizeState(parsed) {
+        const defaults = buildDefaultState();
+        parsed.subjects = parsed.subjects.map((s, idx) => Object.assign({
+          id: uid('subj'),
+          name: `Subject ${idx + 1}`,
+          color: COLOR_SLOTS[idx % COLOR_SLOTS.length].id,
+          weeklyTargetHours: 5,
+          examDate: '',
+        }, s));
+        parsed.routineBlocks = Array.isArray(parsed.routineBlocks) ? parsed.routineBlocks : defaults.routineBlocks;
+        parsed.dailyNotes = parsed.dailyNotes || {};
+        parsed.template = Array.isArray(parsed.template) ? parsed.template : [];
+        parsed.settings = Object.assign({ dailyGoalHours: 6, focusMin: 25, shortMin: 5, longMin: 15, sound: true }, parsed.settings || {});
+        return parsed;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (!raw) return buildDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.subjects) || !Array.isArray(parsed.blocks)) {
+            return buildDefaultState();
+          }
+          return normalizeState(parsed);
+        } catch (err) {
+          return buildDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Graceful fallback when storage is restricted
+        }
+      }
+
+      // --- App State ---
+      let state = loadState();
+      let activeTab = 'today';
+      let selectedDate = toDateKey(new Date());
+      let statusFilter = 'all'; // all | pending | done
+      let subjectFilter = 'all';
+      let quickSubjectFromBlock = false;
+      let toastTimer = null;
+      let toastUndoFn = null;
+
+      // Focus timer runtime state (not persisted mid-second)
+      const timer = {
+        mode: 'focus', // focus | short | long
+        running: false,
+        secondsLeft: state.settings.focusMin * 60,
+        totalSeconds: state.settings.focusMin * 60,
+        linkedBlockId: null,
+        intervalId: null,
+        startedAtMs: null,
+        accumulatedFocusSec: 0,
+      };
+
+      // --- Helper selectors ---
+      function getSubject(id) {
+        return state.subjects.find(s => s.id === id) || { id: '', name: 'General', color: 'chart-1', weeklyTargetHours: 0 };
+      }
+
+      function getBlocksForDate(dateKey) {
+        return state.blocks
+          .filter(b => b.date === dateKey)
+          .sort((a, b) => timeToMin(a.start) - timeToMin(b.start) || a.title.localeCompare(b.title));
+      }
+
+      function getBlockDurationMin(block) {
+        return Math.max(0, timeToMin(block.end) - timeToMin(block.start));
+      }
+
+      function getStudiedMinForDate(dateKey) {
+        return state.blocks
+          .filter(b => b.date === dateKey)
+          .reduce((sum, b) => {
+            if (b.status === 'done') return sum + (b.loggedMin > 0 ? b.loggedMin : getBlockDurationMin(b));
+            return sum + (b.loggedMin || 0);
+          }, 0);
+      }
+
+      function getPlannedMinForDate(dateKey) {
+        return state.blocks
+          .filter(b => b.date === dateKey)
+          .reduce((sum, b) => sum + getBlockDurationMin(b), 0);
+      }
+
+      function computeStreak() {
+        const today = toDateKey(new Date());
+        let streak = 0;
+        let cursor = getStudiedMinForDate(today) > 0 ? today : addDays(today, -1);
+        for (let i = 0; i < 365; i++) {
+          if (getStudiedMinForDate(cursor) > 0) {
+            streak++;
+            cursor = addDays(cursor, -1);
+          } else {
+            break;
+          }
+        }
+        return streak;
+      }
+
+      function findOverlaps(dateKey, start, end, excludeId) {
+        const s = timeToMin(start);
+        const e = timeToMin(end);
+        if (e <= s) return [];
+        return state.blocks.filter(b => {
+          if (b.date !== dateKey || b.id === excludeId) return false;
+          const bs = timeToMin(b.start);
+          const be = timeToMin(b.end);
+          return s < be && e > bs;
+        });
+      }
+
+      function getExamDaysLeft(examDate) {
+        if (!examDate) return null;
+        const today = parseDateKey(toDateKey(new Date()));
+        const target = parseDateKey(examDate);
+        return Math.round((target - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatExamCountdown(examDate) {
+        const days = getExamDaysLeft(examDate);
+        if (days === null) return '';
+        if (days === 0) return 'Exam today';
+        if (days === 1) return 'Tomorrow';
+        if (days > 1) return `${days}d left`;
+        return `${Math.abs(days)}d ago`;
+      }
+
+      function getRoutineBlocksForDate(dateKey) {
+        const dow = parseDateKey(dateKey).getDay();
+        return (state.routineBlocks || [])
+          .filter(r => r.enabled && Array.isArray(r.days) && r.days.includes(dow))
+          .sort((a, b) => timeToMin(a.start) - timeToMin(b.start));
+      }
+
+      function findRoutineOverlaps(dateKey, start, end) {
+        const s = timeToMin(start);
+        const e = timeToMin(end);
+        if (e <= s) return [];
+        return getRoutineBlocksForDate(dateKey).filter(r => {
+          const rs = timeToMin(r.start);
+          const re = timeToMin(r.end);
+          return s < re && e > rs;
+        });
+      }
+
+      function formatWeekdaysSummary(days) {
+        if (!Array.isArray(days) || days.length === 0) return 'No days';
+        const sorted = [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+        const key = sorted.join(',');
+        if (key === '1,2,3,4,5,6,0') return 'Every day';
+        if (key === '1,2,3,4,5,6') return 'Mon–Sat';
+        if (key === '1,2,3,4,5') return 'Mon–Fri';
+        if (key === '6,0') return 'Sat–Sun';
+        return sorted.map(d => WEEKDAY_LABELS[d]).join(', ');
+      }
+
+      // --- Chime via Web Audio API ---
+      function playChime() {
+        if (!state.settings.sound) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const start = ctx.currentTime + idx * 0.14;
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.14, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.6);
+          });
+        } catch (err) {
+          // Ignore audio restrictions
+        }
+      }
+
+      // --- Toast ---
+      function showToast(message, undoFn) {
+        const el = document.getElementById('toast');
+        const msg = document.getElementById('toast-message');
+        const action = document.getElementById('toast-action');
+        msg.textContent = message;
+        toastUndoFn = undoFn || null;
+        if (toastUndoFn) {
+          action.classList.remove('hidden');
+        } else {
+          action.classList.add('hidden');
+        }
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          toastUndoFn = null;
+        }, 4200);
+      }
+
+      document.getElementById('toast-action').addEventListener('click', () => {
+        if (toastUndoFn) {
+          const fn = toastUndoFn;
+          toastUndoFn = null;
+          document.getElementById('toast').classList.add('hidden');
+          fn();
+        }
+      });
+
+      // --- Timer Logic ---
+      function setTimerMode(mode, customMinutes) {
+        pauseTimer();
+        timer.mode = mode;
+        const mins = customMinutes || (mode === 'focus' ? state.settings.focusMin : mode === 'short' ? state.settings.shortMin : state.settings.longMin);
+        timer.totalSeconds = Math.max(60, Math.round(mins * 60));
+        timer.secondsLeft = timer.totalSeconds;
+        timer.accumulatedFocusSec = 0;
+        updateTimerUI();
+      }
+
+      function adjustTimerMinutes(deltaMin) {
+        const nextTotal = Math.max(60, Math.min(180 * 60, timer.secondsLeft + deltaMin * 60));
+        timer.secondsLeft = nextTotal;
+        if (!timer.running) {
+          timer.totalSeconds = nextTotal;
+        } else {
+          timer.totalSeconds = Math.max(timer.totalSeconds, nextTotal);
+        }
+        updateTimerUI();
+      }
+
+      function startTimer() {
+        if (timer.running) return;
+        if (timer.secondsLeft <= 0) {
+          timer.secondsLeft = timer.totalSeconds;
+        }
+        timer.running = true;
+        timer.intervalId = setInterval(() => {
+          timer.secondsLeft = Math.max(0, timer.secondsLeft - 1);
+          if (timer.mode === 'focus') {
+            timer.accumulatedFocusSec += 1;
+          }
+          if (timer.secondsLeft === 0) {
+            pauseTimer();
+            playChime();
+            if (timer.mode === 'focus') {
+              logTimerProgress(false);
+              showToast('Focus session finished! Take a short break.');
+            } else {
+              showToast('Break complete — ready for your next block?');
+            }
+          }
+          updateTimerUI();
+        }, 1000);
+        updateTimerUI();
+      }
+
+      function pauseTimer() {
+        timer.running = false;
+        if (timer.intervalId) {
+          clearInterval(timer.intervalId);
+          timer.intervalId = null;
+        }
+        updateTimerUI();
+      }
+
+      function logTimerProgress(markDone) {
+        const block = timer.linkedBlockId ? state.blocks.find(b => b.id === timer.linkedBlockId) : null;
+        const minsLogged = Math.max(0, Math.round(timer.accumulatedFocusSec / 60));
+        if (block) {
+          if (markDone) {
+            block.status = 'done';
+            block.loggedMin = Math.max(block.loggedMin || 0, minsLogged > 0 ? minsLogged : getBlockDurationMin(block));
+          } else if (minsLogged > 0) {
+            block.loggedMin = (block.loggedMin || 0) + minsLogged;
+          }
+          timer.accumulatedFocusSec = 0;
+          saveState();
+          render();
+          if (markDone) {
+            showToast(`Marked "${block.title}" complete`);
+          }
+        } else if (markDone) {
+          showToast('Completed free focus session');
+        }
+      }
+
+      function focusBlock(blockId) {
+        const block = state.blocks.find(b => b.id === blockId);
+        if (!block) return;
+        timer.linkedBlockId = blockId;
+        const dur = Math.min(90, Math.max(5, getBlockDurationMin(block) || state.settings.focusMin));
+        setTimerMode('focus', dur);
+        startTimer();
+        if (activeTab !== 'today') {
+          activeTab = 'today';
+          render();
+        }
+        const card = document.getElementById('focus-timer-card');
+        if (card && window.innerWidth < 1024) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        showToast(`Focusing on "${block.title}"`);
+      }
+
+      function updateTimerUI() {
+        const pill = document.getElementById('mini-timer-pill');
+        const pillLabel = document.getElementById('mini-timer-label');
+        const pillTime = document.getElementById('mini-timer-time');
+        if (pill) {
+          if (timer.running || timer.secondsLeft < timer.totalSeconds) {
+            pill.classList.remove('hidden');
+            const linked = timer.linkedBlockId ? state.blocks.find(b => b.id === timer.linkedBlockId) : null;
+            pillLabel.textContent = timer.mode === 'focus'
+              ? (linked ? linked.title : 'Focus')
+              : (timer.mode === 'short' ? 'Short break' : 'Long break');
+            pillTime.textContent = formatClock(timer.secondsLeft);
+          } else {
+            pill.classList.add('hidden');
+          }
+        }
+
+        const timeEl = document.getElementById('timer-display');
+        const ringEl = document.getElementById('timer-ring-progress');
+        const btnToggle = document.getElementById('timer-toggle-btn');
+        if (timeEl) {
+          timeEl.textContent = formatClock(timer.secondsLeft);
+        }
+        if (ringEl) {
+          const circumference = 2 * Math.PI * 52;
+          const pct = timer.totalSeconds > 0 ? (timer.secondsLeft / timer.totalSeconds) : 0;
+          ringEl.style.strokeDasharray = `${circumference}`;
+          ringEl.style.strokeDashoffset = `${circumference * (1 - pct)}`;
+        }
+        if (btnToggle) {
+          btnToggle.innerHTML = timer.running
+            ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg><span>Pause</span>`
+            : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>Start</span>`;
+        }
+      }
+
+      // --- Render Functions ---
+      function softBg(cssColor, pct = 11) {
+        return `color-mix(in srgb, ${cssColor} ${pct}%, transparent)`;
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === activeTab;
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          btn.classList.toggle('tab-pill-active', isActive);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !isActive);
+          btn.classList.toggle('hover:text-[var(--foreground)]', !isActive);
+        });
+      }
+
+      function renderHeaderSubtitle() {
+        const today = toDateKey(new Date());
+        const studied = getStudiedMinForDate(today);
+        const goalMin = state.settings.dailyGoalHours * 60;
+        const pct = goalMin > 0 ? Math.min(100, Math.round((studied / goalMin) * 100)) : 0;
+        const sub = document.getElementById('header-subtitle');
+        sub.textContent = `Today: ${minToDuration(studied)} of ${formatHoursShort(goalMin)} goal · ${pct}%`;
+      }
+
+      function renderTodayView() {
+        const today = toDateKey(new Date());
+        const isToday = selectedDate === today;
+        const allDayBlocks = getBlocksForDate(selectedDate);
+        const filteredBlocks = allDayBlocks.filter(b => {
+          if (statusFilter === 'pending' && b.status === 'done') return false;
+          if (statusFilter === 'done' && b.status !== 'done') return false;
+          if (subjectFilter !== 'all' && b.subjectId !== subjectFilter) return false;
+          return true;
+        });
+
+        const studiedMin = getStudiedMinForDate(selectedDate);
+        const plannedMin = getPlannedMinForDate(selectedDate);
+        const goalMin = state.settings.dailyGoalHours * 60;
+        const goalPct = goalMin > 0 ? Math.min(100, Math.round((studiedMin / goalMin) * 100)) : 0;
+        const doneCount = allDayBlocks.filter(b => b.status === 'done').length;
+        const streak = computeStreak();
+        const dayNote = state.dailyNotes[selectedDate] || { energy: 0, text: '' };
+
+        // Determine "now" line position if viewing today
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const nowLabel = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        let nowInserted = false;
+
+        const dayRoutines = getRoutineBlocksForDate(selectedDate);
+        const showRoutinesInList = statusFilter === 'all' && subjectFilter === 'all';
+        const timelineItems = [
+          ...filteredBlocks.map(b => ({ kind: 'block', startMin: timeToMin(b.start), data: b })),
+          ...(showRoutinesInList ? dayRoutines.map(r => ({ kind: 'routine', startMin: timeToMin(r.start), data: r })) : []),
+        ].sort((a, b) => a.startMin - b.startMin || (a.kind === 'routine' ? -1 : 1));
+
+        let scheduleRowsHtml = '';
+        if (allDayBlocks.length === 0 && dayRoutines.length === 0) {
+          scheduleRowsHtml = `
+            <div class="py-14 px-5 text-center space-y-4">
+              <div class="w-12 h-12 rounded-2xl tint-primary text-[var(--primary)] mx-auto flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="17" rx="3.5"></rect>
+                  <line x1="8" y1="2.5" x2="8" y2="6"></line>
+                  <line x1="16" y1="2.5" x2="16" y2="6"></line>
+                  <line x1="3" y1="9.5" x2="21" y2="9.5"></line>
+                </svg>
+              </div>
+              <div class="space-y-1">
+                <p class="text-sm font-semibold">No study blocks scheduled</p>
+                <p class="text-xs text-[var(--muted-foreground)]">Add a session, copy yesterday, or apply your saved template.</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button type="button" data-action="new-block" class="btn-primary h-9 px-4 text-xs">+ Add study block</button>
+                <button type="button" data-action="copy-prev-day" class="btn-soft h-9 px-3.5 text-xs">Copy previous day</button>
+                ${state.template.length > 0 ? `<button type="button" data-action="apply-template" class="btn-soft h-9 px-3.5 text-xs">Apply template (${state.template.length})</button>` : ''}
+              </div>
+            </div>
+          `;
+        } else if (timelineItems.length === 0) {
+          scheduleRowsHtml = `
+            <div class="py-12 px-5 text-center space-y-2">
+              <p class="text-sm text-[var(--muted-foreground)]">No blocks match the current filter.</p>
+              <button type="button" data-action="reset-filters" class="text-xs font-medium text-[var(--link)] hover:underline">Show all blocks</button>
+            </div>
+          `;
+        } else {
+          timelineItems.forEach(item => {
+            if (item.kind === 'routine') {
+              const r = item.data;
+              const rStart = timeToMin(r.start);
+              const rEnd = timeToMin(r.end);
+              const isNowRoutine = isToday && nowMin >= rStart && nowMin < rEnd;
+              if (isToday && !nowInserted && nowMin < rStart && showRoutinesInList) {
+                nowInserted = true;
+                scheduleRowsHtml += `
+                  <div class="flex items-center gap-2.5 px-5 py-1.5" aria-hidden="true">
+                    <span class="text-xs font-mono tabular-nums text-[var(--primary)] font-medium">${nowLabel}</span>
+                    <span class="w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+                    <div class="flex-1 h-px" style="background-color:${softBg('var(--primary)', 45)};"></div>
+                  </div>
+                `;
+              }
+              scheduleRowsHtml += `
+                <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 surface-soft">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-5 h-5 rounded-full border border-dashed border-[var(--muted-foreground)]/45 flex items-center justify-center shrink-0 text-[var(--muted-foreground)]">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                    </span>
+                    <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                      <span class="font-mono tabular-nums text-[var(--muted-foreground)]">${escapeHtml(r.start)} – ${escapeHtml(r.end)}</span>
+                      <span class="font-medium text-[var(--muted-foreground)] truncate">${escapeHtml(r.label)}</span>
+                      <span class="text-[var(--muted-foreground)] opacity-75">· ${formatWeekdaysSummary(r.days)}</span>
+                      ${isNowRoutine ? `<span class="text-[var(--primary)] tint-primary px-2 py-0.5 rounded-full font-medium">Now</span>` : ''}
+                    </div>
+                  </div>
+                  <button type="button" data-action="open-plan" class="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0">Edit</button>
+                </div>
+              `;
+              return;
+            }
+
+            const block = item.data;
+            const bStart = timeToMin(block.start);
+            const bEnd = timeToMin(block.end);
+            const isNowActive = isToday && nowMin >= bStart && nowMin < bEnd;
+            if (isToday && !nowInserted && nowMin < bStart && showRoutinesInList) {
+              nowInserted = true;
+              scheduleRowsHtml += `
+                <div class="flex items-center gap-2.5 px-5 py-1.5" aria-hidden="true">
+                  <span class="text-xs font-mono tabular-nums text-[var(--primary)] font-medium">${nowLabel}</span>
+                  <span class="w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+                  <div class="flex-1 h-px" style="background-color:${softBg('var(--primary)', 45)};"></div>
+                </div>
+              `;
+            }
+
+            const subj = getSubject(block.subjectId);
+            const sColor = colorVar(subj.color);
+            const isDone = block.status === 'done';
+            const dur = getBlockDurationMin(block);
+            const priorityTag = block.priority === 'exam'
+              ? `<span class="text-xs font-medium text-[var(--error)] tint-error px-2 py-0.5 rounded-full">Exam</span>`
+              : block.priority === 'high'
+                ? `<span class="text-xs font-medium text-[var(--warning)] tint-warning px-2 py-0.5 rounded-full">High</span>`
+                : '';
+
+            scheduleRowsHtml += `
+              <div class="group px-4 sm:px-5 py-4 flex items-start gap-3.5 transition-colors surface-hover ${isNowActive ? 'tint-primary' : ''}">
+                <!-- Check Toggle -->
+                <button type="button" data-action="toggle-block" data-id="${escapeHtml(block.id)}"
+                  aria-label="${isDone ? 'Mark pending' : 'Mark complete'}"
+                  class="mt-0.5 w-5 h-5 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all ${isDone ? 'bg-[var(--success)] border-[var(--success)] text-[var(--primary-foreground)]' : 'border-[var(--border)] hover:border-[var(--primary)]'}">
+                  ${isDone ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ''}
+                </button>
+
+                <!-- Main Block Content -->
+                <div class="flex-1 min-w-0 space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${escapeHtml(block.start)} – ${escapeHtml(block.end)}</span>
+                    <span class="text-xs text-[var(--muted-foreground)] tabular-nums opacity-75">${minToDuration(dur)}</span>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full text-[var(--foreground)]"
+                      style="background-color:${softBg(sColor, 13)};">
+                      <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${sColor}"></span>
+                      <span class="truncate max-w-[130px]">${escapeHtml(subj.name)}</span>
+                    </span>
+                    ${priorityTag}
+                    ${isNowActive ? `<span class="text-xs font-medium text-[var(--primary)]">Now</span>` : ''}
+                  </div>
+
+                  <div class="text-sm font-medium leading-snug ${isDone ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">
+                    ${escapeHtml(block.title)}
+                  </div>
+
+                  ${block.notes ? `<p class="text-xs text-[var(--muted-foreground)] leading-relaxed break-words">${escapeHtml(block.notes)}</p>` : ''}
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="row-actions flex items-center gap-0.5 shrink-0">
+                  <button type="button" data-action="focus-block" data-id="${escapeHtml(block.id)}" title="Start focus timer" aria-label="Start focus timer"
+                    class="btn-icon w-8 h-8 hover:text-[var(--primary)]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                    </svg>
+                  </button>
+                  <button type="button" data-action="edit-block" data-id="${escapeHtml(block.id)}" title="Edit block" aria-label="Edit block"
+                    class="btn-icon w-8 h-8">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                  </button>
+                  <button type="button" data-action="delete-block" data-id="${escapeHtml(block.id)}" title="Delete block" aria-label="Delete block"
+                    class="btn-icon w-8 h-8 hover:text-[var(--error)]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                      <path d="M10 11v6"></path>
+                      <path d="M14 11v6"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          });
+        }
+
+        if (allDayBlocks.length === 0 && dayRoutines.length > 0 && showRoutinesInList) {
+          scheduleRowsHtml += `
+            <div class="py-10 px-5 text-center space-y-3">
+              <p class="text-xs text-[var(--muted-foreground)]">No study blocks scheduled yet around your fixed timings.</p>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" data-action="new-block" class="btn-primary h-8 px-3.5 text-xs">+ Add study block</button>
+                ${state.template.length > 0 ? `<button type="button" data-action="apply-template" class="btn-soft h-8 px-3.5 text-xs">Apply template (${state.template.length})</button>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        const linkedBlock = timer.linkedBlockId ? state.blocks.find(b => b.id === timer.linkedBlockId) : null;
+        const circumference = 2 * Math.PI * 52;
+        const ringPct = timer.totalSeconds > 0 ? (timer.secondsLeft / timer.totalSeconds) : 0;
+
+        const subjectFilterOpts = state.subjects.map(s =>
+          `<option value="${escapeHtml(s.id)}" ${subjectFilter === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+
+        return `
+          <div class="space-y-5 fade-in">
+            <!-- Hero Date & Daily Summary Card -->
+            <section class="app-card p-5 sm:p-6 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="prev-day" aria-label="Previous day" class="btn-soft w-8 h-8 flex items-center justify-center text-[var(--muted-foreground)]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <div class="px-2.5 min-w-[136px] text-center">
+                    <div class="text-base font-semibold tracking-[-0.015em] tabular-nums">${formatLongDate(selectedDate)}</div>
+                  </div>
+                  <button type="button" data-action="next-day" aria-label="Next day" class="btn-soft w-8 h-8 flex items-center justify-center text-[var(--muted-foreground)]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                  ${!isToday ? `<button type="button" data-action="go-today" class="ml-1.5 h-8 px-3 rounded-full tint-primary text-[var(--primary)] text-xs font-medium hover:opacity-85 transition-opacity">Today</button>` : ''}
+                </div>
+
+                <div class="flex items-center gap-5 sm:gap-7">
+                  <div>
+                    <span class="block text-xs text-[var(--muted-foreground)]">Studied</span>
+                    <span class="text-sm sm:text-base font-semibold tabular-nums">${minToDuration(studiedMin)} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${formatHoursShort(goalMin)}</span></span>
+                  </div>
+                  <div class="h-8 w-px bg-[var(--border)] opacity-60"></div>
+                  <div>
+                    <span class="block text-xs text-[var(--muted-foreground)]">Blocks</span>
+                    <span class="text-sm sm:text-base font-semibold tabular-nums">${doneCount} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${allDayBlocks.length}</span></span>
+                  </div>
+                  <div class="h-8 w-px bg-[var(--border)] opacity-60"></div>
+                  <div>
+                    <span class="block text-xs text-[var(--muted-foreground)]">Streak</span>
+                    <span class="text-sm sm:text-base font-semibold tabular-nums">${streak} <span class="text-xs font-normal text-[var(--muted-foreground)]">${streak === 1 ? 'day' : 'days'}</span></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Progress Track -->
+              <div class="space-y-2">
+                <div class="h-2 w-full rounded-full surface-recessed overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300"
+                    style="width:${goalPct}%; background-color:${goalPct >= 100 ? 'var(--success)' : 'var(--primary)'};"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+                  <span>${goalPct}% of daily goal${goalPct >= 100 ? ' — target reached' : ''}</span>
+                  <span>${minToDuration(plannedMin)} scheduled</span>
+                </div>
+              </div>
+
+              ${(() => {
+                const upcoming = state.subjects
+                  .map(s => ({ subject: s, days: getExamDaysLeft(s.examDate) }))
+                  .filter(x => x.days !== null && x.days >= 0)
+                  .sort((a, b) => a.days - b.days)
+                  .slice(0, 3);
+                if (upcoming.length === 0) return '';
+                return `
+                  <div class="pt-4 border-t border-subtle flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                      <span class="text-[var(--muted-foreground)] font-medium mr-0.5">Next exams</span>
+                      ${upcoming.map(x => {
+                        const c = colorVar(x.subject.color);
+                        return `
+                          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full tabular-nums" style="background-color:${softBg(c, 11)};">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${c}"></span>
+                            <span class="font-medium text-[var(--foreground)]">${escapeHtml(x.subject.name)}</span>
+                            <span class="text-[var(--muted-foreground)]">${formatExamCountdown(x.subject.examDate)}</span>
+                          </span>
+                        `;
+                      }).join('')}
+                    </div>
+                    <button type="button" data-action="open-plan" class="font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors shrink-0">Edit plan &rarr;</button>
+                  </div>
+                `;
+              })()}
+            </section>
+
+            <!-- Main 2-Column Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-[1fr_316px] gap-5 items-start">
+              <!-- Timeline Card -->
+              <section class="app-card overflow-hidden min-w-0">
+                <div class="app-card-header py-3">
+                  <div class="inline-flex items-center gap-1 p-1 rounded-xl surface-recessed" role="group" aria-label="Filter status">
+                    <button type="button" data-filter-status="all"
+                      class="h-7 px-3 rounded-lg text-xs font-medium transition-all ${statusFilter === 'all' ? 'tab-pill-active' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">All</button>
+                    <button type="button" data-filter-status="pending"
+                      class="h-7 px-3 rounded-lg text-xs font-medium transition-all ${statusFilter === 'pending' ? 'tab-pill-active' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Pending</button>
+                    <button type="button" data-filter-status="done"
+                      class="h-7 px-3 rounded-lg text-xs font-medium transition-all ${statusFilter === 'done' ? 'tab-pill-active' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Done</button>
+                  </div>
+
+                  <select id="subject-filter-select" aria-label="Filter by subject"
+                    class="field-input !w-auto h-8 px-3 text-xs max-w-[168px]">
+                    <option value="all" ${subjectFilter === 'all' ? 'selected' : ''}>All subjects</option>
+                    ${subjectFilterOpts}
+                  </select>
+                </div>
+
+                <div class="divide-y divide-subtle">
+                  ${scheduleRowsHtml}
+                </div>
+              </section>
+
+              <!-- Right Sidebar: Focus Timer & Daily Check-in -->
+              <aside class="space-y-5 min-w-0">
+                <!-- Focus Timer Card -->
+                <section id="focus-timer-card" class="app-card p-5 space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold">Focus timer</h2>
+                    <button type="button" data-action="toggle-sound" title="Toggle chime"
+                      class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] flex items-center gap-1.5 transition-colors">
+                      ${state.settings.sound
+                        ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`
+                        : `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`
+                      }
+                      <span>${state.settings.sound ? 'Sound' : 'Muted'}</span>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-1 p-1 rounded-xl surface-recessed">
+                    <button type="button" data-timer-mode="focus"
+                      class="h-7 rounded-lg text-xs font-medium transition-all ${timer.mode === 'focus' ? 'tab-pill-active' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Focus</button>
+                    <button type="button" data-timer-mode="short"
+                      class="h-7 rounded-lg text-xs font-medium transition-all ${timer.mode === 'short' ? 'tab-pill-active' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Short</button>
+                    <button type="button" data-timer-mode="long"
+                      class="h-7 rounded-lg text-xs font-medium transition-all ${timer.mode === 'long' ? 'tab-pill-active' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">Long</button>
+                  </div>
+
+                  <!-- Sleek Minimal SVG Progress Ring -->
+                  <div class="flex flex-col items-center justify-center py-2">
+                    <div class="relative w-40 h-40 flex items-center justify-center">
+                      <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border)" stroke-opacity="0.45" stroke-width="5"></circle>
+                        <circle id="timer-ring-progress" cx="60" cy="60" r="52" fill="none"
+                          stroke="${timer.mode === 'focus' ? 'var(--primary)' : 'var(--success)'}"
+                          stroke-width="5" stroke-linecap="round" class="ring-transition"
+                          stroke-dasharray="${circumference}"
+                          stroke-dashoffset="${circumference * (1 - ringPct)}"></circle>
+                      </svg>
+                      <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span id="timer-display" class="text-3xl font-semibold font-mono tabular-nums tracking-tight">${formatClock(timer.secondsLeft)}</span>
+                        <div class="flex items-center gap-1.5 mt-2">
+                          <button type="button" data-timer-adjust="-5" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-recessed px-2 py-0.5 rounded-full transition-colors">-5m</button>
+                          <button type="button" data-timer-adjust="5" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-recessed px-2 py-0.5 rounded-full transition-colors">+5m</button>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)] text-center truncate max-w-full mt-2 px-2">
+                      ${linkedBlock ? escapeHtml(linkedBlock.title) : 'Tap play on any block to link it'}
+                    </p>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button id="timer-toggle-btn" type="button" data-action="timer-toggle"
+                      class="btn-primary flex-1 h-10 text-sm flex items-center justify-center gap-1.5">
+                      ${timer.running
+                        ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg><span>Pause</span>`
+                        : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>Start</span>`}
+                    </button>
+                    <button type="button" data-action="timer-reset" title="Reset timer" aria-label="Reset timer"
+                      class="btn-soft h-10 w-10 flex items-center justify-center text-[var(--muted-foreground)]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                      </svg>
+                    </button>
+                  </div>
+
+                  ${linkedBlock ? `
+                    <button type="button" data-action="timer-complete-block"
+                      class="w-full h-9 rounded-xl text-xs font-medium text-[var(--success)] tint-success hover:opacity-85 transition-opacity">
+                      Complete &amp; log "${escapeHtml(linkedBlock.title.slice(0, 26))}${linkedBlock.title.length > 26 ? '…' : ''}"
+                    </button>
+                  ` : ''}
+                </section>
+
+                <!-- Daily Check-in / Reflection Card -->
+                <section class="app-card p-5 space-y-3.5">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold">Daily check-in</h2>
+                    <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${formatMonthDay(selectedDate)}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-[var(--muted-foreground)]">Focus</span>
+                    <div class="flex items-center gap-1" role="group" aria-label="Focus rating">
+                      ${[1, 2, 3, 4, 5].map(n => `
+                        <button type="button" data-energy="${n}"
+                          class="w-7 h-7 rounded-full text-xs font-semibold transition-all ${dayNote.energy === n ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm' : 'surface-recessed text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${n}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <textarea id="daily-note-input" rows="3" maxlength="800"
+                    placeholder="What clicked today, what needs review tomorrow..."
+                    class="field-input px-3 py-2.5 text-xs leading-relaxed placeholder:text-[var(--placeholder)] resize-none">${escapeHtml(dayNote.text || '')}</textarea>
+                </section>
+              </aside>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderWeekView() {
+        const weekStart = getWeekStart(selectedDate);
+        const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+        const weekEnd = days[6];
+        const today = toDateKey(new Date());
+
+        const dayStats = days.map(d => ({
+          date: d,
+          studiedMin: getStudiedMinForDate(d),
+          plannedMin: getPlannedMinForDate(d),
+          blocks: getBlocksForDate(d),
+          doneCount: getBlocksForDate(d).filter(b => b.status === 'done').length,
+        }));
+
+        const totalStudiedMin = dayStats.reduce((s, d) => s + d.studiedMin, 0);
+        const totalBlocks = dayStats.reduce((s, d) => s + d.blocks.length, 0);
+        const totalDone = dayStats.reduce((s, d) => s + d.doneCount, 0);
+        const completionPct = totalBlocks > 0 ? Math.round((totalDone / totalBlocks) * 100) : 0;
+        const avgMin = Math.round(totalStudiedMin / 7);
+        const goalMin = state.settings.dailyGoalHours * 60;
+        const bestDay = dayStats.reduce((best, cur) => (cur.studiedMin > best.studiedMin ? cur : best), dayStats[0]);
+
+        // SVG Bar Chart geometry
+        const maxMin = Math.max(goalMin * 1.15, ...dayStats.map(d => Math.max(d.studiedMin, d.plannedMin)), 120);
+        const chartW = 640;
+        const chartH = 224;
+        const padL = 38;
+        const padR = 14;
+        const padT = 22;
+        const padB = 34;
+        const plotW = chartW - padL - padR;
+        const plotH = chartH - padT - padB;
+        const slotW = plotW / 7;
+        const barW = Math.min(42, slotW * 0.52);
+
+        const yForMin = m => padT + plotH - (m / maxMin) * plotH;
+        const goalY = yForMin(goalMin);
+        const maxHrsCeil = Math.ceil(maxMin / 60);
+        const tickStep = maxHrsCeil <= 4 ? 1 : maxHrsCeil <= 8 ? 2 : 3;
+        let gridHtml = '';
+        for (let h = 0; h <= maxHrsCeil; h += tickStep) {
+          const y = yForMin(h * 60);
+          if (y < padT - 4) continue;
+          gridHtml += `
+            <line x1="${padL}" y1="${y}" x2="${chartW - padR}" y2="${y}" stroke="var(--border)" stroke-opacity="0.5" stroke-width="1" />
+            <text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${h}h</text>
+          `;
+        }
+
+        const barsHtml = dayStats.map((d, i) => {
+          const cx = padL + i * slotW + slotW / 2;
+          const x = cx - barW / 2;
+          const planH = (d.plannedMin / maxMin) * plotH;
+          const studH = (d.studiedMin / maxMin) * plotH;
+          const isSelected = d.date === selectedDate;
+          const isDayToday = d.date === today;
+          const reached = d.studiedMin >= goalMin && goalMin > 0;
+          return `
+            <g class="cursor-pointer" data-action="jump-date" data-date="${d.date}">
+              <title>${formatLongDate(d.date)}: ${minToDuration(d.studiedMin)} studied of ${minToDuration(d.plannedMin)} scheduled</title>
+              <rect x="${x - 6}" y="${padT}" width="${barW + 12}" height="${plotH}" rx="10" fill="transparent"></rect>
+              ${d.plannedMin > 0 ? `<rect x="${x}" y="${yForMin(d.plannedMin)}" width="${barW}" height="${Math.max(4, planH)}" rx="8" fill="var(--border)" fill-opacity="0.38"></rect>` : ''}
+              ${d.studiedMin > 0 ? `<rect x="${x}" y="${yForMin(d.studiedMin)}" width="${barW}" height="${Math.max(4, studH)}" rx="8" fill="${reached ? 'var(--success)' : 'var(--primary)'}" fill-opacity="0.9"></rect>` : ''}
+              ${d.studiedMin > 0 ? `<text x="${cx}" y="${Math.max(13, yForMin(d.studiedMin) - 7)}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)" font-weight="500">${formatHoursShort(d.studiedMin)}</text>` : ''}
+              <text x="${cx}" y="${chartH - 12}" text-anchor="middle" font-size="12" fill="${isDayToday || isSelected ? 'var(--foreground)' : 'var(--muted-foreground)'}" font-weight="${isDayToday || isSelected ? '600' : '400'}">${formatDayShort(d.date)}</text>
+            </g>
+          `;
+        }).join('');
+
+        // Subject breakdown for the week
+        const subjTotals = state.subjects.map(s => {
+          const studied = state.blocks
+            .filter(b => b.subjectId === s.id && days.includes(b.date))
+            .reduce((sum, b) => sum + (b.status === 'done' ? (b.loggedMin > 0 ? b.loggedMin : getBlockDurationMin(b)) : (b.loggedMin || 0)), 0);
+          const planned = state.blocks
+            .filter(b => b.subjectId === s.id && days.includes(b.date))
+            .reduce((sum, b) => sum + getBlockDurationMin(b), 0);
+          return { subject: s, studied, planned };
+        }).sort((a, b) => b.studied - a.studied || b.planned - a.planned);
+
+        const maxSubjMin = Math.max(60, ...subjTotals.map(t => Math.max(t.studied, t.subject.weeklyTargetHours * 60)));
+
+        return `
+          <div class="space-y-5 fade-in">
+            <!-- Consistent Page Intro -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-semibold tracking-[-0.015em]">Weekly overview</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Track study consistency, completion rate, and subject balance.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="prev-week" aria-label="Previous week" class="btn-soft w-8 h-8 flex items-center justify-center text-[var(--muted-foreground)]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <span class="text-sm font-medium tabular-nums px-2">${formatMonthDay(weekStart)} – ${formatMonthDay(weekEnd)}</span>
+                <button type="button" data-action="next-week" aria-label="Next week" class="btn-soft w-8 h-8 flex items-center justify-center text-[var(--muted-foreground)]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Week Summary & Chart Card -->
+            <section class="app-card p-5 sm:p-6 space-y-5">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-5 border-b border-subtle">
+                <div>
+                  <span class="block text-xs text-[var(--muted-foreground)]">Total studied</span>
+                  <span class="text-lg font-semibold tabular-nums mt-0.5 block">${minToDuration(totalStudiedMin)}</span>
+                </div>
+                <div>
+                  <span class="block text-xs text-[var(--muted-foreground)]">Daily average</span>
+                  <span class="text-lg font-semibold tabular-nums mt-0.5 block">${minToDuration(avgMin)}</span>
+                </div>
+                <div>
+                  <span class="block text-xs text-[var(--muted-foreground)]">Completion</span>
+                  <span class="text-lg font-semibold tabular-nums mt-0.5 block">${completionPct}%</span>
+                </div>
+                <div>
+                  <span class="block text-xs text-[var(--muted-foreground)]">Best day</span>
+                  <span class="text-lg font-semibold tabular-nums mt-0.5 block">${bestDay.studiedMin > 0 ? `${formatDayShort(bestDay.date)} · ${formatHoursShort(bestDay.studiedMin)}` : '—'}</span>
+                </div>
+              </div>
+
+              <!-- Soft Bar Chart -->
+              <div class="w-full overflow-x-auto">
+                <svg viewBox="0 0 ${chartW} ${chartH}" class="w-full min-w-[420px] h-auto block" role="img" aria-label="Weekly study hours bar chart">
+                  ${gridHtml}
+                  <line x1="${padL}" y1="${goalY}" x2="${chartW - padR}" y2="${goalY}" stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.55" />
+                  <text x="${chartW - padR}" y="${Math.max(12, goalY - 6)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">Goal ${formatHoursShort(goalMin)}</text>
+                  ${barsHtml}
+                </svg>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                <div class="flex items-center gap-4">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] opacity-90"></span>Studied</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--success)] opacity-90"></span>Goal met</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--border)] opacity-60"></span>Scheduled</span>
+                </div>
+                <span>Click any bar to open that day</span>
+              </div>
+            </section>
+
+            <!-- Subject Breakdown & Daily Log Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+              <section class="app-card overflow-hidden">
+                <div class="app-card-header">
+                  <h3 class="text-sm font-semibold">Subject breakdown</h3>
+                  <span class="text-xs text-[var(--muted-foreground)]">vs. weekly target</span>
+                </div>
+                <div class="p-5 space-y-4">
+                  ${subjTotals.length === 0 ? `<p class="text-xs text-[var(--muted-foreground)]">Add subjects to track weekly targets.</p>` : subjTotals.map(item => {
+                    const targetMin = item.subject.weeklyTargetHours * 60;
+                    const pct = maxSubjMin > 0 ? Math.min(100, (item.studied / maxSubjMin) * 100) : 0;
+                    const goalPct = targetMin > 0 ? Math.round((item.studied / targetMin) * 100) : 0;
+                    const c = colorVar(item.subject.color);
+                    return `
+                      <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <span class="flex items-center gap-2 font-medium truncate">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${c}"></span>
+                            <span class="truncate">${escapeHtml(item.subject.name)}</span>
+                          </span>
+                          <span class="tabular-nums text-[var(--muted-foreground)] shrink-0">
+                            <strong class="text-[var(--foreground)] font-medium">${formatHoursShort(item.studied)}</strong> / ${item.subject.weeklyTargetHours}h · ${goalPct}%
+                          </span>
+                        </div>
+                        <div class="h-2 rounded-full overflow-hidden" style="background-color:${softBg(c, 14)};">
+                          <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background-color:${c}; opacity:0.88;"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+
+              <section class="app-card overflow-hidden">
+                <div class="app-card-header">
+                  <h3 class="text-sm font-semibold">Daily log</h3>
+                  <span class="text-xs text-[var(--muted-foreground)]">7 days</span>
+                </div>
+                <div class="divide-y divide-subtle">
+                  ${dayStats.map(d => {
+                    const isDayToday = d.date === today;
+                    const met = d.studiedMin >= goalMin && goalMin > 0;
+                    return `
+                      <button type="button" data-action="jump-date" data-date="${d.date}"
+                        class="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left surface-hover transition-colors">
+                        <div class="min-w-0">
+                          <div class="text-sm font-medium flex items-center gap-2">
+                            <span>${formatLongDate(d.date)}</span>
+                            ${isDayToday ? `<span class="text-xs tint-primary text-[var(--primary)] px-2 py-0.5 rounded-full font-medium">Today</span>` : ''}
+                          </div>
+                          <div class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">${d.doneCount} of ${d.blocks.length} blocks completed</div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                          <span class="text-sm font-semibold tabular-nums">${minToDuration(d.studiedMin)}</span>
+                          <span class="w-2 h-2 rounded-full" style="background-color:${met ? 'var(--success)' : d.studiedMin > 0 ? 'var(--primary)' : 'var(--border)'}"></span>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSubjectsView() {
+        const weekStart = getWeekStart(selectedDate);
+        const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+        return `
+          <div class="space-y-5 fade-in">
+            <!-- Consistent Page Intro -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-semibold tracking-[-0.015em]">Subjects</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Weekly study targets, exam countdowns, and quick scheduling.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="open-plan" class="btn-soft h-9 px-3.5 text-xs">Edit targets</button>
+                <button type="button" data-action="new-subject" class="btn-primary h-9 px-4 text-xs sm:text-sm flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>Add subject</span>
+                </button>
+              </div>
+            </div>
+
+            ${state.subjects.length === 0 ? `
+              <div class="app-card p-12 text-center space-y-3">
+                <p class="text-sm text-[var(--muted-foreground)]">No subjects yet. Add your first subject to start organizing sessions.</p>
+                <button type="button" data-action="new-subject" class="btn-primary h-9 px-4 text-xs">+ Add subject</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                ${state.subjects.map(subj => {
+                  const allBlocks = state.blocks.filter(b => b.subjectId === subj.id);
+                  const weekBlocks = allBlocks.filter(b => days.includes(b.date));
+                  const weekStudied = weekBlocks.reduce((s, b) => s + (b.status === 'done' ? (b.loggedMin > 0 ? b.loggedMin : getBlockDurationMin(b)) : (b.loggedMin || 0)), 0);
+                  const targetMin = subj.weeklyTargetHours * 60;
+                  const pct = targetMin > 0 ? Math.min(100, Math.round((weekStudied / targetMin) * 100)) : 0;
+                  const doneTotal = allBlocks.filter(b => b.status === 'done').length;
+                  const examDays = getExamDaysLeft(subj.examDate);
+                  const c = colorVar(subj.color);
+                  const mono = (subj.name || 'S').trim().slice(0, 1).toUpperCase();
+
+                  return `
+                    <article class="group app-card p-5 space-y-4 flex flex-col justify-between">
+                      <div class="space-y-4">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-semibold shrink-0"
+                              style="background-color:${softBg(c, 15)}; color:${c};">${escapeHtml(mono)}</span>
+                            <div class="min-w-0">
+                              <h3 class="text-sm font-semibold truncate">${escapeHtml(subj.name)}</h3>
+                              ${subj.examDate
+                                ? `<div class="text-xs tabular-nums mt-0.5 ${examDays !== null && examDays >= 0 && examDays <= 14 ? 'text-[var(--warning)] font-medium' : 'text-[var(--muted-foreground)]'}">${formatMonthDay(subj.examDate)} · ${formatExamCountdown(subj.examDate)}</div>`
+                                : `<div class="text-xs text-[var(--muted-foreground)] mt-0.5">No exam date</div>`
+                              }
+                            </div>
+                          </div>
+                          <div class="row-actions flex items-center gap-0.5 shrink-0">
+                            <button type="button" data-action="edit-subject" data-id="${escapeHtml(subj.id)}" title="Edit subject" aria-label="Edit subject" class="btn-icon w-7 h-7">
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </button>
+                            <button type="button" data-action="delete-subject" data-id="${escapeHtml(subj.id)}" title="Delete subject" aria-label="Delete subject" class="btn-icon w-7 h-7 hover:text-[var(--error)]">
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div class="space-y-2">
+                          <div class="flex items-center justify-between text-xs tabular-nums">
+                            <span class="text-[var(--muted-foreground)]">This week</span>
+                            <span class="font-medium">${formatHoursShort(weekStudied)} / ${subj.weeklyTargetHours}h · ${pct}%</span>
+                          </div>
+                          <div class="h-2 rounded-full overflow-hidden" style="background-color:${softBg(c, 14)};">
+                            <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background-color:${c}; opacity:0.9;"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] pt-3.5 border-t border-subtle tabular-nums">
+                        <span>${doneTotal} completed</span>
+                        <button type="button" data-action="new-block-for-subject" data-id="${escapeHtml(subj.id)}" class="font-medium text-[var(--primary)] hover:underline">+ Schedule</button>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function renderPlanView() {
+        const totalWeeklyHrs = state.subjects.reduce((sum, s) => sum + (Number(s.weeklyTargetHours) || 0), 0);
+        const avgDailyTarget = (totalWeeklyHrs / 7).toFixed(1);
+        const routines = state.routineBlocks || [];
+        const sortedTemplate = state.template
+          .map((t, idx) => ({ ...t, _idx: idx }))
+          .sort((a, b) => timeToMin(a.start) - timeToMin(b.start));
+
+        return `
+          <div class="space-y-4 fade-in">
+            <div>
+              <h2 class="text-base font-semibold">Study plan &amp; timings</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Edit your daily goal, subject hour targets, exam dates, clinical posting hours, and daily template right here. Changes save automatically.</p>
+            </div>
+
+            <!-- 1. Daily Goal & Timer Defaults -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+              <h3 class="text-sm font-semibold">Daily goal &amp; focus timer</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="plan-daily-goal" class="text-xs font-medium text-[var(--muted-foreground)]">Daily study target</label>
+                    <span id="plan-daily-goal-label" class="text-sm font-mono font-semibold tabular-nums text-[var(--primary)]">${Number(state.settings.dailyGoalHours).toFixed(1)}h / day</span>
+                  </div>
+                  <input id="plan-daily-goal" type="range" min="1" max="14" step="0.5" value="${state.settings.dailyGoalHours}" class="w-full accent-[var(--primary)]" />
+                  <p class="text-xs text-[var(--muted-foreground)] tabular-nums">Subject weekly targets total <strong>${totalWeeklyHrs}h/week</strong> (~${avgDailyTarget}h/day).</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label for="plan-focus-min" class="block text-xs text-[var(--muted-foreground)] mb-1">Focus (m)</label>
+                    <input id="plan-focus-min" type="number" min="5" max="120" step="5" value="${state.settings.focusMin}"
+                      class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                  </div>
+                  <div>
+                    <label for="plan-short-min" class="block text-xs text-[var(--muted-foreground)] mb-1">Short break</label>
+                    <input id="plan-short-min" type="number" min="1" max="30" step="1" value="${state.settings.shortMin}"
+                      class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                  </div>
+                  <div>
+                    <label for="plan-long-min" class="block text-xs text-[var(--muted-foreground)] mb-1">Long break</label>
+                    <input id="plan-long-min" type="number" min="5" max="60" step="5" value="${state.settings.longMin}"
+                      class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. Subject Targets & Exam Dates (inline editable) -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold">Subject targets &amp; exam dates</h3>
+                  <p class="text-xs text-[var(--muted-foreground)] tabular-nums">${state.subjects.length} subjects &middot; ${totalWeeklyHrs}h / week total</p>
+                </div>
+                <button type="button" data-action="new-subject"
+                  class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs font-medium tint-card-hover">+ Add subject</button>
+              </div>
+              <div class="divide-y divide-[var(--card-border,var(--border))]">
+                ${state.subjects.length === 0 ? `
+                  <div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No subjects configured yet.</div>
+                ` : state.subjects.map(subj => {
+                  const cd = subj.examDate ? formatExamCountdown(subj.examDate) : '';
+                  const days = getExamDaysLeft(subj.examDate);
+                  return `
+                    <div class="px-4 sm:px-5 py-3 grid grid-cols-1 md:grid-cols-[1.2fr_140px_190px_auto] gap-3 items-center">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${colorVar(subj.color)}"></span>
+                        <span class="text-sm font-medium truncate">${escapeHtml(subj.name)}</span>
+                        ${cd ? `<span class="text-xs px-1.5 py-0.5 rounded tabular-nums shrink-0 ${days !== null && days >= 0 && days <= 14 ? 'tint-warning text-[var(--warning)] font-medium' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}">${cd}</span>` : ''}
+                      </div>
+
+                      <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+                        <span class="md:hidden w-24 shrink-0">Weekly hrs</span>
+                        <input type="number" min="0.5" max="60" step="0.5" value="${subj.weeklyTargetHours}"
+                          data-plan-target="${escapeHtml(subj.id)}" aria-label="${escapeHtml(subj.name)} weekly target hours"
+                          class="w-20 h-8 px-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                        <span>h/wk</span>
+                      </label>
+
+                      <div class="flex items-center gap-1.5">
+                        <span class="md:hidden w-24 text-xs text-[var(--muted-foreground)] shrink-0">Exam date</span>
+                        <input type="date" value="${escapeHtml(subj.examDate || '')}"
+                          data-plan-exam="${escapeHtml(subj.id)}" aria-label="${escapeHtml(subj.name)} exam date"
+                          class="flex-1 min-w-0 h-8 px-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+                        ${subj.examDate ? `
+                          <button type="button" data-action="clear-exam-date" data-id="${escapeHtml(subj.id)}" title="Clear exam date" aria-label="Clear exam date"
+                            class="w-7 h-7 rounded-md flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--error)] tint-card-hover shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                          </button>
+                        ` : ''}
+                      </div>
+
+                      <div class="flex items-center justify-end gap-0.5">
+                        <button type="button" data-action="edit-subject" data-id="${escapeHtml(subj.id)}" title="Edit name or color" aria-label="Edit subject"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] tint-card-hover">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                        <button type="button" data-action="delete-subject" data-id="${escapeHtml(subj.id)}" title="Delete subject" aria-label="Delete subject"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--error)] tint-card-hover">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+
+            <!-- 3. Clinical Postings & Fixed Timings -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold">Clinical postings &amp; fixed timings</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">Shown on your daily timeline so study blocks don&apos;t clash with postings or classes.</p>
+                </div>
+                <button type="button" data-action="new-routine"
+                  class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs font-medium tint-card-hover">+ Add fixed timing</button>
+              </div>
+              <div class="divide-y divide-[var(--card-border,var(--border))]">
+                ${routines.length === 0 ? `
+                  <div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No fixed timings added. Add clinical postings, college lectures, or OPD hours.</div>
+                ` : routines.map(r => `
+                  <div class="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <input type="checkbox" ${r.enabled ? 'checked' : ''} data-action="toggle-routine" data-id="${escapeHtml(r.id)}"
+                        aria-label="Enable ${escapeHtml(r.label)}" class="w-4 h-4 accent-[var(--primary)] shrink-0 cursor-pointer" />
+                      <div class="min-w-0 ${r.enabled ? '' : 'opacity-50'}">
+                        <div class="text-sm font-medium truncate">${escapeHtml(r.label)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${escapeHtml(r.start)}–${escapeHtml(r.end)} &middot; ${formatWeekdaysSummary(r.days)}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button type="button" data-action="edit-routine" data-id="${escapeHtml(r.id)}" title="Edit timing" aria-label="Edit timing"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] tint-card-hover">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                      </button>
+                      <button type="button" data-action="delete-routine" data-id="${escapeHtml(r.id)}" title="Delete timing" aria-label="Delete timing"
+                        class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--error)] tint-card-hover">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- 4. Reusable Daily Template -->
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold">Daily schedule template</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">Customize your default daily blocks, then apply them to any empty day in one click.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-action="apply-template"
+                    class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">Apply to ${formatMonthDay(selectedDate)}</button>
+                  <button type="button" data-action="replace-template-from-day"
+                    class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs font-medium tint-card-hover">Copy from ${formatMonthDay(selectedDate)}</button>
+                  <button type="button" data-action="new-template-slot"
+                    class="h-8 px-3 rounded-lg border border-[var(--border)] text-xs font-medium tint-card-hover">+ Add slot</button>
+                </div>
+              </div>
+              <div class="divide-y divide-[var(--card-border,var(--border))]">
+                ${sortedTemplate.length === 0 ? `
+                  <div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No template slots yet. Add slots here or copy from an existing day.</div>
+                ` : sortedTemplate.map(slot => {
+                  const subj = getSubject(slot.subjectId);
+                  return `
+                    <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+                      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                        <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">${escapeHtml(slot.start)}–${escapeHtml(slot.end)}</span>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium shrink-0">
+                          <span class="w-2 h-2 rounded-full" style="background-color:${colorVar(subj.color)}"></span>
+                          ${escapeHtml(subj.name)}
+                        </span>
+                        <span class="text-sm truncate">${escapeHtml(slot.title)}</span>
+                      </div>
+                      <div class="flex items-center gap-0.5 shrink-0">
+                        <button type="button" data-action="edit-template-slot" data-index="${slot._idx}" title="Edit slot" aria-label="Edit slot"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] tint-card-hover">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                        <button type="button" data-action="delete-template-slot" data-index="${slot._idx}" title="Delete slot" aria-label="Delete slot"
+                          class="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--error)] tint-card-hover">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function bindPlanInputs() {
+        const goalEl = document.getElementById('plan-daily-goal');
+        if (goalEl) {
+          goalEl.addEventListener('input', e => {
+            const v = Number(e.target.value);
+            state.settings.dailyGoalHours = v;
+            const lbl = document.getElementById('plan-daily-goal-label');
+            if (lbl) lbl.textContent = `${v.toFixed(1)}h / day`;
+            saveState();
+            renderHeaderSubtitle();
+          });
+        }
+
+        ['focus', 'short', 'long'].forEach(mode => {
+          const el = document.getElementById(`plan-${mode}-min`);
+          if (el) {
+            el.addEventListener('change', e => {
+              const v = Math.max(1, Math.min(180, Number(e.target.value) || 25));
+              state.settings[`${mode}Min`] = v;
+              saveState();
+              if (!timer.running && timer.mode === mode) setTimerMode(mode);
+              showToast('Timer default updated');
+            });
+          }
+        });
+
+        document.querySelectorAll('[data-plan-target]').forEach(input => {
+          input.addEventListener('change', e => {
+            const subj = state.subjects.find(s => s.id === e.target.dataset.planTarget);
+            if (!subj) return;
+            const v = Math.max(0.5, Math.min(60, Number(e.target.value) || 1));
+            subj.weeklyTargetHours = v;
+            saveState();
+            render();
+            showToast(`Updated ${subj.name} target to ${v}h/week`);
+          });
+        });
+
+        document.querySelectorAll('[data-plan-exam]').forEach(input => {
+          input.addEventListener('change', e => {
+            const subj = state.subjects.find(s => s.id === e.target.dataset.planExam);
+            if (!subj) return;
+            subj.examDate = e.target.value || '';
+            saveState();
+            render();
+            showToast(subj.examDate ? `Set ${subj.name} exam date` : `Cleared ${subj.name} exam date`);
+          });
+        });
+      }
+
+      function render() {
+        renderTabs();
+        renderHeaderSubtitle();
+        const container = document.getElementById('main-content');
+        if (activeTab === 'today') {
+          container.innerHTML = renderTodayView();
+          bindTodayInputs();
+        } else if (activeTab === 'week') {
+          container.innerHTML = renderWeekView();
+        } else if (activeTab === 'subjects') {
+          container.innerHTML = renderSubjectsView();
+        } else {
+          container.innerHTML = renderPlanView();
+          bindPlanInputs();
+        }
+        updateTimerUI();
+      }
+
+      function bindTodayInputs() {
+        const subjSelect = document.getElementById('subject-filter-select');
+        if (subjSelect) {
+          subjSelect.addEventListener('change', e => {
+            subjectFilter = e.target.value;
+            render();
+          });
+        }
+
+        const noteEl = document.getElementById('daily-note-input');
+        if (noteEl) {
+          noteEl.addEventListener('input', e => {
+            if (!state.dailyNotes[selectedDate]) state.dailyNotes[selectedDate] = { energy: 0, text: '' };
+            state.dailyNotes[selectedDate].text = e.target.value;
+            saveState();
+          });
+        }
+      }
+
+      // --- Modal helpers ---
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      function populateBlockSubjectOptions(selectedId) {
+        const sel = document.getElementById('block-subject');
+        if (state.subjects.length === 0) {
+          sel.innerHTML = `<option value="">General</option>`;
+          return;
+        }
+        sel.innerHTML = state.subjects.map(s =>
+          `<option value="${escapeHtml(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+      }
+
+      function updateBlockTimePreview() {
+        const id = document.getElementById('block-id').value;
+        const date = document.getElementById('block-date').value;
+        const start = document.getElementById('block-start').value;
+        const end = document.getElementById('block-end').value;
+        const durEl = document.getElementById('block-duration-preview');
+        const warnEl = document.getElementById('block-overlap-warning');
+        const diff = timeToMin(end) - timeToMin(start);
+        if (diff <= 0) {
+          durEl.textContent = 'End time must be after start time';
+          durEl.classList.add('text-[var(--error)]');
+          warnEl.classList.add('hidden');
+          return;
+        }
+        durEl.classList.remove('text-[var(--error)]');
+        durEl.textContent = `Duration: ${minToDuration(diff)}`;
+        const overlaps = findOverlaps(date, start, end, id);
+        const routineOverlaps = findRoutineOverlaps(date, start, end);
+        if (overlaps.length > 0) {
+          warnEl.textContent = `Overlaps "${overlaps[0].title.slice(0, 22)}${overlaps[0].title.length > 22 ? '…' : ''}"`;
+          warnEl.classList.remove('hidden');
+        } else if (routineOverlaps.length > 0) {
+          warnEl.textContent = `Overlaps "${routineOverlaps[0].label.slice(0, 22)}${routineOverlaps[0].label.length > 22 ? '…' : ''}"`;
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+      }
+
+      function openBlockModal(options = {}) {
+        const editing = options.block || null;
+        document.getElementById('block-modal-title').textContent = editing ? 'Edit study block' : 'Add study block';
+        document.getElementById('block-id').value = editing ? editing.id : '';
+        document.getElementById('block-title').value = editing ? editing.title : '';
+        const defaultSubj = editing ? editing.subjectId : (options.subjectId || (state.subjects[0] ? state.subjects[0].id : ''));
+        populateBlockSubjectOptions(defaultSubj);
+        document.getElementById('block-date').value = editing ? editing.date : selectedDate;
+
+        if (editing) {
+          document.getElementById('block-start').value = editing.start;
+          document.getElementById('block-end').value = editing.end;
+          document.getElementById('block-priority').value = editing.priority || 'normal';
+          document.getElementById('block-notes').value = editing.notes || '';
+          document.getElementById('block-repeat-group').classList.add('hidden');
+        } else {
+          // Suggest next open hour slot
+          const existing = getBlocksForDate(selectedDate);
+          let startH = 9;
+          let startM = 0;
+          if (existing.length > 0) {
+            const lastEnd = timeToMin(existing[existing.length - 1].end);
+            const rounded = Math.ceil((lastEnd + 15) / 15) * 15;
+            if (rounded < 22 * 60) {
+              startH = Math.floor(rounded / 60);
+              startM = rounded % 60;
+            }
+          }
+          const endTotal = Math.min(23 * 60 + 45, startH * 60 + startM + 60);
+          document.getElementById('block-start').value = `${String(startH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
+          document.getElementById('block-end').value = `${String(Math.floor(endTotal / 60)).padStart(2, '0')}:${String(endTotal % 60).padStart(2, '0')}`;
+          document.getElementById('block-priority').value = 'normal';
+          document.getElementById('block-repeat').value = 'none';
+          document.getElementById('block-notes').value = '';
+          document.getElementById('block-repeat-group').classList.remove('hidden');
+        }
+
+        document.getElementById('block-form-error').classList.add('hidden');
+        updateBlockTimePreview();
+        openModal('block-modal');
+        setTimeout(() => document.getElementById('block-title').focus(), 40);
+      }
+
+      let selectedSubjectColor = 'chart-1';
+
+      function renderColorPicker() {
+        const el = document.getElementById('subject-color-picker');
+        el.innerHTML = COLOR_SLOTS.map(slot => `
+          <button type="button" data-pick-color="${slot.id}" aria-label="${slot.label}"
+            class="w-8 h-8 rounded-full border-2 transition-transform ${selectedSubjectColor === slot.id ? 'border-[var(--foreground)] scale-110' : 'border-transparent hover:scale-105'}"
+            style="background-color:${slot.css};"></button>
+        `).join('');
+      }
+
+      function openSubjectModal(editing) {
+        document.getElementById('subject-modal-title').textContent = editing ? 'Edit subject' : 'Add subject';
+        document.getElementById('subject-id').value = editing ? editing.id : '';
+        document.getElementById('subject-name').value = editing ? editing.name : '';
+        document.getElementById('subject-target').value = editing ? editing.weeklyTargetHours : 5;
+        document.getElementById('subject-exam-date').value = editing ? (editing.examDate || '') : '';
+        selectedSubjectColor = editing ? editing.color : COLOR_SLOTS[state.subjects.length % COLOR_SLOTS.length].id;
+        renderColorPicker();
+        openModal('subject-modal');
+        setTimeout(() => document.getElementById('subject-name').focus(), 40);
+      }
+
+      let selectedRoutineDays = [1, 2, 3, 4, 5, 6];
+
+      function renderRoutineDaysPicker() {
+        const order = [1, 2, 3, 4, 5, 6, 0];
+        const el = document.getElementById('routine-days-picker');
+        el.innerHTML = order.map(d => {
+          const active = selectedRoutineDays.includes(d);
+          return `
+            <button type="button" data-pick-day="${d}"
+              class="h-9 rounded-lg border text-xs font-medium transition-colors ${active ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] tint-card-hover'}">${WEEKDAY_LABELS[d].slice(0, 2)}</button>
+          `;
+        }).join('');
+      }
+
+      function openRoutineModal(editing) {
+        document.getElementById('routine-modal-title').textContent = editing ? 'Edit fixed timing' : 'Add fixed timing';
+        document.getElementById('routine-id').value = editing ? editing.id : '';
+        document.getElementById('routine-label').value = editing ? editing.label : '';
+        document.getElementById('routine-start').value = editing ? editing.start : '09:00';
+        document.getElementById('routine-end').value = editing ? editing.end : '12:30';
+        selectedRoutineDays = editing && Array.isArray(editing.days) ? [...editing.days] : [1, 2, 3, 4, 5, 6];
+        document.getElementById('routine-form-error').classList.add('hidden');
+        renderRoutineDaysPicker();
+        openModal('routine-modal');
+        setTimeout(() => document.getElementById('routine-label').focus(), 40);
+      }
+
+      function openTemplateModal(index) {
+        const editing = typeof index === 'number' && state.template[index] ? state.template[index] : null;
+        document.getElementById('template-modal-title').textContent = editing ? 'Edit template slot' : 'Add template slot';
+        document.getElementById('template-index').value = editing ? String(index) : '';
+        const sel = document.getElementById('template-subject');
+        sel.innerHTML = state.subjects.length === 0
+          ? `<option value="">General</option>`
+          : state.subjects.map(s => `<option value="${escapeHtml(s.id)}" ${editing && editing.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+        document.getElementById('template-title').value = editing ? editing.title : '';
+        document.getElementById('template-priority').value = editing ? (editing.priority || 'normal') : 'normal';
+        document.getElementById('template-start').value = editing ? editing.start : '14:00';
+        document.getElementById('template-end').value = editing ? editing.end : '15:30';
+        document.getElementById('template-form-error').classList.add('hidden');
+        openModal('template-modal');
+        setTimeout(() => document.getElementById('template-title').focus(), 40);
+      }
+
+      function openSettingsModal() {
+        document.getElementById('setting-daily-goal').value = state.settings.dailyGoalHours;
+        document.getElementById('setting-daily-goal-label').textContent = `${Number(state.settings.dailyGoalHours).toFixed(1)}h`;
+        document.getElementById('setting-focus-min').value = state.settings.focusMin;
+        document.getElementById('setting-short-min').value = state.settings.shortMin;
+        document.getElementById('setting-long-min').value = state.settings.longMin;
+        document.getElementById('setting-sound').checked = !!state.settings.sound;
+        document.getElementById('template-count').textContent = state.template.length > 0 ? `${state.template.length} saved` : 'None';
+        openModal('settings-modal');
+      }
+
+      // --- Event Delegation ---
+      document.addEventListener('click', e => {
+        // Close modal backdrop or X
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.closeModal);
+          return;
+        }
+
+        // Tabs
+        const tabBtn = e.target.closest('.tab-btn');
+        if (tabBtn) {
+          activeTab = tabBtn.dataset.tab;
+          render();
+          return;
+        }
+
+        // Status filter chips
+        const filterBtn = e.target.closest('[data-filter-status]');
+        if (filterBtn) {
+          statusFilter = filterBtn.dataset.filterStatus;
+          render();
+          return;
+        }
+
+        // Energy rating
+        const energyBtn = e.target.closest('[data-energy]');
+        if (energyBtn) {
+          const val = Number(energyBtn.dataset.energy);
+          if (!state.dailyNotes[selectedDate]) state.dailyNotes[selectedDate] = { energy: 0, text: '' };
+          state.dailyNotes[selectedDate].energy = state.dailyNotes[selectedDate].energy === val ? 0 : val;
+          saveState();
+          render();
+          return;
+        }
+
+        // Color picker
+        const colorBtn = e.target.closest('[data-pick-color]');
+        if (colorBtn) {
+          selectedSubjectColor = colorBtn.dataset.pickColor;
+          renderColorPicker();
+          return;
+        }
+
+        // Timer mode
+        const modeBtn = e.target.closest('[data-timer-mode]');
+        if (modeBtn) {
+          setTimerMode(modeBtn.dataset.timerMode);
+          render();
+          return;
+        }
+
+        // Timer adjust
+        const adjBtn = e.target.closest('[data-timer-adjust]');
+        if (adjBtn) {
+          adjustTimerMinutes(Number(adjBtn.dataset.timerAdjust));
+          return;
+        }
+
+        // Actions
+        const actEl = e.target.closest('[data-action]');
+        if (!actEl) return;
+        const action = actEl.dataset.action;
+        const id = actEl.dataset.id;
+
+        if (action === 'prev-day') {
+          selectedDate = addDays(selectedDate, -1);
+          render();
+        } else if (action === 'next-day') {
+          selectedDate = addDays(selectedDate, 1);
+          render();
+        } else if (action === 'go-today') {
+          selectedDate = toDateKey(new Date());
+          render();
+        } else if (action === 'prev-week') {
+          selectedDate = addDays(selectedDate, -7);
+          render();
+        } else if (action === 'next-week') {
+          selectedDate = addDays(selectedDate, 7);
+          render();
+        } else if (action === 'jump-date') {
+          selectedDate = actEl.dataset.date;
+          activeTab = 'today';
+          render();
+        } else if (action === 'new-block') {
+          openBlockModal();
+        } else if (action === 'new-block-for-subject') {
+          activeTab = 'today';
+          openBlockModal({ subjectId: id });
+        } else if (action === 'reset-filters') {
+          statusFilter = 'all';
+          subjectFilter = 'all';
+          render();
+        } else if (action === 'toggle-block') {
+          const blk = state.blocks.find(b => b.id === id);
+          if (!blk) return;
+          blk.status = blk.status === 'done' ? 'pending' : 'done';
+          if (blk.status === 'done' && !blk.loggedMin) {
+            blk.loggedMin = getBlockDurationMin(blk);
+          } else if (blk.status === 'pending') {
+            blk.loggedMin = 0;
+          }
+          saveState();
+          render();
+        } else if (action === 'edit-block') {
+          const blk = state.blocks.find(b => b.id === id);
+          if (blk) openBlockModal({ block: blk });
+        } else if (action === 'delete-block') {
+          const idx = state.blocks.findIndex(b => b.id === id);
+          if (idx === -1) return;
+          const removed = state.blocks.splice(idx, 1)[0];
+          if (timer.linkedBlockId === removed.id) {
+            timer.linkedBlockId = null;
+          }
+          saveState();
+          render();
+          showToast(`Removed "${removed.title}"`, () => {
+            state.blocks.splice(idx, 0, removed);
+            saveState();
+            render();
+          });
+        } else if (action === 'focus-block') {
+          focusBlock(id);
+        } else if (action === 'timer-toggle') {
+          if (timer.running) pauseTimer();
+          else startTimer();
+        } else if (action === 'timer-reset') {
+          setTimerMode(timer.mode);
+        } else if (action === 'timer-complete-block') {
+          pauseTimer();
+          logTimerProgress(true);
+          setTimerMode('short');
+          render();
+        } else if (action === 'toggle-sound') {
+          state.settings.sound = !state.settings.sound;
+          saveState();
+          render();
+        } else if (action === 'copy-prev-day') {
+          const prevKey = addDays(selectedDate, -1);
+          const prevBlocks = getBlocksForDate(prevKey);
+          if (prevBlocks.length === 0) {
+            showToast('No blocks found on previous day');
+            return;
+          }
+          prevBlocks.forEach(pb => {
+            state.blocks.push({
+              id: uid('b'),
+              date: selectedDate,
+              subjectId: pb.subjectId,
+              title: pb.title,
+              start: pb.start,
+              end: pb.end,
+              status: 'pending',
+              priority: pb.priority,
+              notes: pb.notes,
+              loggedMin: 0,
+            });
+          });
+          saveState();
+          render();
+          showToast(`Copied ${prevBlocks.length} blocks from ${formatMonthDay(prevKey)}`);
+        } else if (action === 'apply-template') {
+          if (state.template.length === 0) {
+            showToast('Save a template first in Settings');
+            return;
+          }
+          state.template.forEach(tpl => {
+            state.blocks.push({
+              id: uid('b'),
+              date: selectedDate,
+              subjectId: tpl.subjectId,
+              title: tpl.title,
+              start: tpl.start,
+              end: tpl.end,
+              status: 'pending',
+              priority: tpl.priority || 'normal',
+              notes: tpl.notes || '',
+              loggedMin: 0,
+            });
+          });
+          saveState();
+          activeTab = 'today';
+          render();
+          showToast(`Applied ${state.template.length} template blocks to ${formatMonthDay(selectedDate)}`);
+        } else if (action === 'open-plan') {
+          activeTab = 'plan';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (action === 'clear-exam-date') {
+          const s = state.subjects.find(x => x.id === id);
+          if (!s) return;
+          s.examDate = '';
+          saveState();
+          render();
+          showToast(`Cleared ${s.name} exam date`);
+        } else if (action === 'new-routine') {
+          openRoutineModal(null);
+        } else if (action === 'edit-routine') {
+          const r = (state.routineBlocks || []).find(x => x.id === id);
+          if (r) openRoutineModal(r);
+        } else if (action === 'toggle-routine') {
+          const r = (state.routineBlocks || []).find(x => x.id === id);
+          if (!r) return;
+          r.enabled = !!actEl.checked;
+          saveState();
+          render();
+          showToast(r.enabled ? `Showing "${r.label}" on timeline` : `Hid "${r.label}" from timeline`);
+        } else if (action === 'delete-routine') {
+          const idx = (state.routineBlocks || []).findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const removed = state.routineBlocks.splice(idx, 1)[0];
+          saveState();
+          render();
+          showToast(`Removed "${removed.label}"`, () => {
+            state.routineBlocks.splice(idx, 0, removed);
+            saveState();
+            render();
+          });
+        } else if (action === 'new-template-slot') {
+          openTemplateModal(null);
+        } else if (action === 'edit-template-slot') {
+          openTemplateModal(Number(actEl.dataset.index));
+        } else if (action === 'delete-template-slot') {
+          const idx = Number(actEl.dataset.index);
+          if (Number.isNaN(idx) || !state.template[idx]) return;
+          const removed = state.template.splice(idx, 1)[0];
+          saveState();
+          render();
+          showToast(`Removed "${removed.title}" from template`, () => {
+            state.template.splice(idx, 0, removed);
+            saveState();
+            render();
+          });
+        } else if (action === 'replace-template-from-day') {
+          const dayBlocks = getBlocksForDate(selectedDate);
+          if (dayBlocks.length === 0) {
+            showToast('No blocks on this day to copy into template');
+            return;
+          }
+          state.template = dayBlocks.map(b => ({
+            subjectId: b.subjectId,
+            title: b.title,
+            start: b.start,
+            end: b.end,
+            priority: b.priority,
+            notes: b.notes,
+          }));
+          saveState();
+          render();
+          showToast(`Replaced template with ${state.template.length} blocks from ${formatMonthDay(selectedDate)}`);
+        } else if (action === 'new-subject') {
+          quickSubjectFromBlock = false;
+          openSubjectModal(null);
+        } else if (action === 'edit-subject') {
+          const s = state.subjects.find(x => x.id === id);
+          if (s) openSubjectModal(s);
+        } else if (action === 'delete-subject') {
+          const idx = state.subjects.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const subj = state.subjects[idx];
+          const count = state.blocks.filter(b => b.subjectId === id).length;
+          const msg = count > 0
+            ? `Delete "${subj.name}"? ${count} linked block(s) will keep their titles.`
+            : `Delete subject "${subj.name}"?`;
+          if (!confirm(msg)) return;
+          state.subjects.splice(idx, 1);
+          if (subjectFilter === id) subjectFilter = 'all';
+          saveState();
+          render();
+          showToast(`Deleted "${subj.name}"`);
+        }
+      });
+
+      // Routine weekday picker delegation
+      document.getElementById('routine-days-picker').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pick-day]');
+        if (!btn) return;
+        const d = Number(btn.dataset.pickDay);
+        if (selectedRoutineDays.includes(d)) {
+          selectedRoutineDays = selectedRoutineDays.filter(x => x !== d);
+        } else {
+          selectedRoutineDays.push(d);
+        }
+        renderRoutineDaysPicker();
+      });
+
+      // Top header buttons
+      document.getElementById('btn-add-block').addEventListener('click', () => openBlockModal());
+      document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('mini-timer-pill').addEventListener('click', () => {
+        activeTab = 'today';
+        render();
+        const el = document.getElementById('focus-timer-card');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      // Quick new subject inside block modal
+      document.getElementById('btn-quick-subject').addEventListener('click', () => {
+        quickSubjectFromBlock = true;
+        openSubjectModal(null);
+      });
+
+      // Time preview listeners
+      ['block-date', 'block-start', 'block-end'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateBlockTimePreview);
+      });
+
+      // Block Form Submit
+      document.getElementById('block-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('block-id').value;
+        const title = document.getElementById('block-title').value.trim();
+        const subjectId = document.getElementById('block-subject').value;
+        const date = document.getElementById('block-date').value;
+        const start = document.getElementById('block-start').value;
+        const end = document.getElementById('block-end').value;
+        const priority = document.getElementById('block-priority').value;
+        const repeat = document.getElementById('block-repeat').value;
+        const notes = document.getElementById('block-notes').value.trim();
+        const errEl = document.getElementById('block-form-error');
+
+        if (!title) {
+          errEl.textContent = 'Please enter a topic or task name.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (timeToMin(end) <= timeToMin(start)) {
+          errEl.textContent = 'End time must be after start time.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (id) {
+          const blk = state.blocks.find(b => b.id === id);
+          if (blk) {
+            Object.assign(blk, { title, subjectId, date, start, end, priority, notes });
+          }
+          selectedDate = date;
+          showToast('Study block updated');
+        } else {
+          const targetDates = [date];
+          if (repeat === 'weekdays') {
+            const ws = getWeekStart(date);
+            targetDates.length = 0;
+            for (let i = 0; i < 5; i++) targetDates.push(addDays(ws, i));
+          } else if (repeat === 'week') {
+            targetDates.length = 0;
+            for (let i = 0; i < 7; i++) targetDates.push(addDays(date, i));
+          }
+          targetDates.forEach(d => {
+            state.blocks.push({
+              id: uid('b'),
+              date: d,
+              subjectId,
+              title,
+              start,
+              end,
+              status: 'pending',
+              priority,
+              notes,
+              loggedMin: 0,
+            });
+          });
+          selectedDate = date;
+          showToast(targetDates.length > 1 ? `Scheduled ${targetDates.length} repeating blocks` : 'Study block added');
+        }
+
+        saveState();
+        closeModal('block-modal');
+        activeTab = 'today';
+        render();
+      });
+
+      // Subject Form Submit
+      document.getElementById('subject-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('subject-id').value;
+        const name = document.getElementById('subject-name').value.trim();
+        const weeklyTargetHours = Math.max(0.5, Number(document.getElementById('subject-target').value) || 5);
+        const examDate = document.getElementById('subject-exam-date').value || '';
+        if (!name) return;
+
+        let createdId = id;
+        if (id) {
+          const s = state.subjects.find(x => x.id === id);
+          if (s) {
+            s.name = name;
+            s.weeklyTargetHours = weeklyTargetHours;
+            s.examDate = examDate;
+            s.color = selectedSubjectColor;
+          }
+          showToast('Subject updated');
+        } else {
+          createdId = uid('subj');
+          state.subjects.push({ id: createdId, name, color: selectedSubjectColor, weeklyTargetHours, examDate });
+          showToast(`Added "${name}"`);
+        }
+
+        saveState();
+        closeModal('subject-modal');
+        if (quickSubjectFromBlock) {
+          quickSubjectFromBlock = false;
+          populateBlockSubjectOptions(createdId);
+        }
+        render();
+      });
+
+      // Routine / Clinical Posting Form Submit
+      document.getElementById('routine-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('routine-id').value;
+        const label = document.getElementById('routine-label').value.trim();
+        const start = document.getElementById('routine-start').value;
+        const end = document.getElementById('routine-end').value;
+        const errEl = document.getElementById('routine-form-error');
+
+        if (!label) {
+          errEl.textContent = 'Please enter a label.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (timeToMin(end) <= timeToMin(start)) {
+          errEl.textContent = 'End time must be after start time.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (selectedRoutineDays.length === 0) {
+          errEl.textContent = 'Select at least one active day.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (!Array.isArray(state.routineBlocks)) state.routineBlocks = [];
+        if (id) {
+          const r = state.routineBlocks.find(x => x.id === id);
+          if (r) Object.assign(r, { label, start, end, days: [...selectedRoutineDays] });
+          showToast('Fixed timing updated');
+        } else {
+          state.routineBlocks.push({ id: uid('rt'), label, start, end, days: [...selectedRoutineDays], enabled: true });
+          showToast(`Added "${label}"`);
+        }
+        saveState();
+        closeModal('routine-modal');
+        render();
+      });
+
+      // Template Slot Form Submit
+      document.getElementById('template-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const idxStr = document.getElementById('template-index').value;
+        const title = document.getElementById('template-title').value.trim();
+        const subjectId = document.getElementById('template-subject').value;
+        const priority = document.getElementById('template-priority').value;
+        const start = document.getElementById('template-start').value;
+        const end = document.getElementById('template-end').value;
+        const errEl = document.getElementById('template-form-error');
+
+        if (!title) {
+          errEl.textContent = 'Please enter a topic or title.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (timeToMin(end) <= timeToMin(start)) {
+          errEl.textContent = 'End time must be after start time.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const slot = { subjectId, title, start, end, priority, notes: '' };
+        if (idxStr !== '' && state.template[Number(idxStr)]) {
+          slot.notes = state.template[Number(idxStr)].notes || '';
+          state.template[Number(idxStr)] = slot;
+          showToast('Template slot updated');
+        } else {
+          state.template.push(slot);
+          showToast('Template slot added');
+        }
+        saveState();
+        closeModal('template-modal');
+        render();
+      });
+
+      // Settings controls
+      document.getElementById('setting-daily-goal').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        state.settings.dailyGoalHours = v;
+        document.getElementById('setting-daily-goal-label').textContent = `${v.toFixed(1)}h`;
+        saveState();
+        render();
+      });
+
+      ['focus', 'short', 'long'].forEach(mode => {
+        document.getElementById(`setting-${mode}-min`).addEventListener('change', e => {
+          const v = Math.max(1, Math.min(180, Number(e.target.value) || 25));
+          state.settings[`${mode}Min`] = v;
+          saveState();
+          if (!timer.running && timer.mode === mode) {
+            setTimerMode(mode);
+          }
+          render();
+        });
+      });
+
+      document.getElementById('setting-sound').addEventListener('change', e => {
+        state.settings.sound = e.target.checked;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-save-template').addEventListener('click', () => {
+        const dayBlocks = getBlocksForDate(selectedDate);
+        if (dayBlocks.length === 0) {
+          showToast('Add at least one block to save as template');
+          return;
+        }
+        state.template = dayBlocks.map(b => ({
+          subjectId: b.subjectId,
+          title: b.title,
+          start: b.start,
+          end: b.end,
+          priority: b.priority,
+          notes: b.notes,
+        }));
+        saveState();
+        document.getElementById('template-count').textContent = `${state.template.length} saved`;
+        showToast(`Saved ${state.template.length} blocks as reusable template`);
+      });
+
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const payload = JSON.stringify(state, null, 2);
+        try {
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `study-schedule-${toDateKey(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Exported schedule JSON');
+        } catch (err) {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(payload).then(() => showToast('Copied JSON to clipboard'));
+          }
+        }
+      });
+
+      document.getElementById('btn-import').addEventListener('click', () => {
+        document.getElementById('import-file').click();
+      });
+
+      document.getElementById('import-file').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!Array.isArray(parsed.subjects) || !Array.isArray(parsed.blocks)) {
+              throw new Error('Invalid format');
+            }
+            state = normalizeState(parsed);
+            saveState();
+            closeModal('settings-modal');
+            render();
+            showToast('Schedule imported');
+          } catch (err) {
+            showToast('Could not read JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        if (!confirm('Restore sample study schedule data? This replaces current entries.')) return;
+        state = buildDefaultState();
+        saveState();
+        selectedDate = toDateKey(new Date());
+        setTimerMode('focus');
+        closeModal('settings-modal');
+        render();
+        showToast('Sample schedule restored');
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        if (!confirm('Clear all study blocks and notes? Your subjects, exam dates, and fixed timings will be kept.')) return;
+        state.blocks = [];
+        state.dailyNotes = {};
+        saveState();
+        closeModal('settings-modal');
+        render();
+        showToast('All study blocks cleared');
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          ['block-modal', 'subject-modal', 'routine-modal', 'template-modal', 'settings-modal'].forEach(closeModal);
+          return;
+        }
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (!document.getElementById('block-modal').classList.contains('hidden')) return;
+        if (!document.getElementById('subject-modal').classList.contains('hidden')) return;
+        if (!document.getElementById('routine-modal').classList.contains('hidden')) return;
+        if (!document.getElementById('template-modal').classList.contains('hidden')) return;
+        if (!document.getElementById('settings-modal').classList.contains('hidden')) return;
+
+        if (e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          openBlockModal();
+        } else if (e.key.toLowerCase() === 't') {
+          selectedDate = toDateKey(new Date());
+          activeTab = 'today';
+          render();
+        } else if (e.key === 'ArrowLeft' && activeTab === 'today') {
+          selectedDate = addDays(selectedDate, -1);
+          render();
+        } else if (e.key === 'ArrowRight' && activeTab === 'today') {
+          selectedDate = addDays(selectedDate, 1);
+          render();
+        }
+      });
+
+      // Initial render
+      render();
+    })();
+  </script>
+</body>
+</html>
