@@ -292,6 +292,11 @@
     <header class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
+          <button id="header-profile" type="button" data-open-profile
+            class="flex items-center gap-2 rounded-xl border border-subtle bg-[var(--card)] px-2 py-1.5 hover:border-[var(--primary)] transition-colors min-w-0 max-w-[170px]">
+            <span id="header-profile-avatar" class="profile-avatar-picture shrink-0" style="background-color:#fce7f3;">🌸</span>
+            <span class="min-w-0 text-left"><span id="header-profile-name" class="block text-xs font-semibold truncate">Your profile</span><span id="header-profile-nickname" class="block text-[10px] text-[var(--muted-foreground)] truncate">Set a name</span></span>
+          </button>
           <div class="w-10 h-10 rounded-2xl tint-primary flex items-center justify-center text-[var(--primary)] shrink-0">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="4" width="18" height="17" rx="3.5"></rect>
@@ -305,11 +310,6 @@
             <h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-tight truncate">Study Schedule</h1>
             <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">Daily planner &amp; focus tracker</p>
           </div>
-          <button id="header-profile" type="button" data-open-profile
-            class="flex items-center gap-2 rounded-xl border border-subtle bg-[var(--card)] px-2 py-1.5 hover:border-[var(--primary)] transition-colors min-w-0 max-w-[170px]">
-            <span id="header-profile-avatar" class="profile-avatar-picture shrink-0" style="background-color:#fce7f3;">🌸</span>
-            <span class="min-w-0 text-left"><span id="header-profile-name" class="block text-xs font-semibold truncate">Your profile</span><span id="header-profile-nickname" class="block text-[10px] text-[var(--muted-foreground)] truncate">Set a name</span></span>
-          </button>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
