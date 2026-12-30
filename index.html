@@ -5,7 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Study Schedule Tracker</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    #auth-screen.hidden, #app.hidden { display: none !important; }
+    :root {
+      color-scheme: light;
+      --background: #f5f8f6;
+      --foreground: #25332c;
+      --card: #ffffff;
+      --border: #e2eae5;
+      --primary: #47745e;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #718078;
+      --success: #4f8268;
+      --warning: #af7d43;
+      --error: #b65d5d;
+      --chart-1: #628d77;
+      --chart-2: #7f91b1;
+      --chart-3: #bc8b64;
+      --chart-4: #a07eae;
+      --chart-5: #6f9c9a;
+      --chart-6: #c47a83;
+    }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -185,7 +206,44 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
-  <div id="app" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 space-y-6 min-w-0">
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center px-4 py-10">
+  <section class="app-card w-full max-w-md p-6 sm:p-8 space-y-5">
+    <div class="space-y-1">
+      <p class="text-xs font-semibold uppercase tracking-widest text-[var(--primary)]">
+        Study Schedule Studio
+      </p>
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome</h1>
+      <p class="text-sm text-[var(--muted-foreground)]">
+        Sign in to sync your schedule across devices.
+      </p>
+    </div>
+
+    <div class="space-y-3">
+      <div>
+        <label for="auth-email" class="block text-xs font-medium mb-1.5">Email</label>
+        <input id="auth-email" type="email" autocomplete="email" required
+          class="field-input h-11 px-3.5 text-sm" />
+      </div>
+      <div>
+        <label for="auth-password" class="block text-xs font-medium mb-1.5">Password</label>
+        <input id="auth-password" type="password" autocomplete="current-password"
+          minlength="6" required class="field-input h-11 px-3.5 text-sm" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button id="auth-login" type="button" class="btn-primary h-11 px-4 text-sm">
+        Sign in
+      </button>
+      <button id="auth-signup" type="button" class="btn-soft h-11 px-4 text-sm">
+        Create account
+      </button>
+    </div>
+
+    <p id="auth-message" class="text-sm text-[var(--muted-foreground)]" aria-live="polite"></p>
+  </section>
+</div>
+  <div id="app" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 space-y-6 min-w-0">
 
     <!-- Top Header -->
     <header class="space-y-4">
@@ -222,6 +280,7 @@
             </svg>
             <span>Add block</span>
           </button>
+          <button id="btn-signout" type="button" class="btn-soft h-9 px-3 text-xs">Sign out</button>
         </div>
       </div>
 
@@ -596,7 +655,12 @@
   <script>
     (function () {
       'use strict';
-
+const SUPABASE_URL = "https://istrcnomyvmtgunmcofk.supabase.co";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_jUl4MvTjZ9ARWWFMKHGQBw_HUX3ZD0o";
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLIC_KEY
+);
       const STORAGE_KEY = 'study_schedule_tracker_v3';
       const LEGACY_STORAGE_KEY = 'study_schedule_tracker_v2';
       const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -811,13 +875,83 @@
           return buildDefaultState();
         }
       }
+      const LOCAL_OWNER_KEY = 'study_schedule_studio_owner';
+      let currentUser = null;
+      let cloudSaveTimer = null;
+      let activatingUserId = null;
 
       function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          // Graceful fallback when storage is restricted
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { /* local cache unavailable */ }
+        if (!currentUser) return;
+        clearTimeout(cloudSaveTimer);
+        const userId = currentUser.id;
+        const snapshot = JSON.parse(JSON.stringify(state));
+        cloudSaveTimer = setTimeout(() => {
+          saveCloudState(snapshot, userId).catch(error => {
+            console.error('Could not sync schedule data:', error);
+            const message = document.getElementById('auth-message');
+            if (message) message.textContent = 'Cloud sync failed. Check your internet connection and Supabase setup.';
+          });
+        }, 500);
+      }
+
+      async function saveCloudState(snapshot, userId) {
+        const { error } = await supabaseClient.from('study_schedule_state').upsert({
+          user_id: userId,
+          state: snapshot,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+        if (error) throw error;
+      }
+
+      async function loadCloudState(user) {
+        const { data, error } = await supabaseClient.from('study_schedule_state')
+          .select('state').eq('user_id', user.id).maybeSingle();
+        if (error) throw error;
+
+        if (data && data.state) {
+          state = normalizeState(data.state);
+        } else {
+          let previousOwner = null;
+          try { previousOwner = localStorage.getItem(LOCAL_OWNER_KEY); } catch (err) { /* ignore */ }
+          state = (!previousOwner || previousOwner === user.id) ? loadState() : buildDefaultState();
+          await saveCloudState(JSON.parse(JSON.stringify(state)), user.id);
         }
+
+        try {
+          localStorage.setItem(LOCAL_OWNER_KEY, user.id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) { /* local cache unavailable */ }
+      }
+
+      async function activateUser(user) {
+        if (!user || activatingUserId === user.id) return;
+        if (currentUser && currentUser.id === user.id && !document.getElementById('app').classList.contains('hidden')) return;
+        activatingUserId = user.id;
+        currentUser = user;
+        const message = document.getElementById('auth-message');
+        message.textContent = 'Loading your saved schedule…';
+        try {
+          await loadCloudState(user);
+          if (!currentUser || currentUser.id !== user.id) return;
+          document.getElementById('auth-screen').classList.add('hidden');
+          document.getElementById('app').classList.remove('hidden');
+          message.textContent = '';
+          render();
+        } catch (error) {
+          if (currentUser && currentUser.id === user.id) currentUser = null;
+          message.textContent = 'Could not load your schedule: ' + (error.message || 'Check the Supabase setup.');
+        } finally {
+          if (activatingUserId === user.id) activatingUserId = null;
+        }
+      }
+
+      function showSignedOut() {
+        currentUser = null;
+        clearTimeout(cloudSaveTimer);
+        document.getElementById('app').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('auth-message').textContent = '';
       }
 
       // --- App State ---
@@ -2933,8 +3067,59 @@
         }
       });
 
-      // Initial render
-      render();
+      // Account controls and cloud session startup
+      document.getElementById('auth-login').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const message = document.getElementById('auth-message');
+        if (!email || !password) { message.textContent = 'Enter your email and password first.'; return; }
+        message.textContent = 'Signing in…';
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) message.textContent = error.message;
+      });
+
+      document.getElementById('auth-signup').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const message = document.getElementById('auth-message');
+        if (!email || !password) { message.textContent = 'Enter your email and password first.'; return; }
+        if (password.length < 6) { message.textContent = 'Use a password with at least 6 characters.'; return; }
+        message.textContent = 'Creating your account…';
+        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        if (error) message.textContent = error.message;
+        else if (data.session) message.textContent = 'Account created. Loading your schedule…';
+        else message.textContent = 'Account created. Check your email for the confirmation link, then sign in.';
+      });
+
+      document.getElementById('btn-signout').addEventListener('click', async () => {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) alert(error.message);
+        else showSignedOut();
+      });
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        // Defer Supabase reads until the auth callback has returned.
+        setTimeout(() => {
+          if (session && session.user) activateUser(session.user);
+          else if (event === 'SIGNED_OUT') showSignedOut();
+        }, 0);
+      });
+
+      (async function startApp() {
+        const message = document.getElementById('auth-message');
+        if (SUPABASE_URL.includes('PASTE_') || SUPABASE_PUBLIC_KEY.includes('PASTE_')) {
+          message.textContent = 'Add your Supabase project URL and publishable key in the code first.';
+          return;
+        }
+        try {
+          const { data, error } = await supabaseClient.auth.getSession();
+          if (error) throw error;
+          if (data.session && data.session.user) await activateUser(data.session.user);
+          else showSignedOut();
+        } catch (error) {
+          message.textContent = 'Could not connect to Supabase: ' + (error.message || 'Check your project URL and key.');
+        }
+      })();
     })();
   </script>
 </body>
