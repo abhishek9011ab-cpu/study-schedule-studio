@@ -152,6 +152,33 @@
       color: var(--foreground);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
     }
+    .profile-avatar-option {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.35rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--card);
+      color: var(--foreground);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .profile-avatar-option:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .profile-avatar-option.profile-avatar-selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+    }
+    .profile-avatar-picture {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      border-radius: 9999px;
+      font-size: 1.55rem;
+    }
+    .profile-avatar-label { font-size: 0.65rem; color: var(--muted-foreground); text-align: center; }
 
     /* Minimal modern toggle switch */
     .switch-input {
@@ -342,6 +369,14 @@
               <line x1="17" y1="16" x2="23" y2="16"></line>
             </svg>
             Plan
+          </button>
+          <button type="button" role="tab" data-tab="profile"
+            class="tab-btn h-8 px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+            </svg>
+            Profile
           </button>
         </nav>
 
@@ -952,6 +987,21 @@ const supabaseClient = window.supabase.createClient(
       }
       const LOCAL_OWNER_KEY = 'study_schedule_studio_owner';
       let currentUser = null;
+      let selectedProfileAvatarId = null;
+      const PROFILE_AVATARS = [
+        { id: 'flower', name: 'Flower', emoji: '🌸', color: '#fce7f3' },
+        { id: 'stethoscope', name: 'Stethoscope', emoji: '🩺', color: '#dff4ec' },
+        { id: 'books', name: 'Books', emoji: '📚', color: '#e7edf9' },
+        { id: 'brain', name: 'Brain', emoji: '🧠', color: '#f3e8ff' },
+        { id: 'graduation', name: 'Graduation cap', emoji: '🎓', color: '#fff1d6' },
+        { id: 'test-tube', name: 'Test tube', emoji: '🧪', color: '#e2f2fb' },
+        { id: 'butterfly', name: 'Butterfly', emoji: '🦋', color: '#fce4ec' },
+        { id: 'leaf', name: 'Leaf', emoji: '🌿', color: '#e6f4df' },
+        { id: 'star', name: 'Star', emoji: '⭐', color: '#fff4cc' },
+        { id: 'moon', name: 'Moon', emoji: '🌙', color: '#e8e9fb' },
+        { id: 'cat', name: 'Cat', emoji: '🐱', color: '#ffeadf' },
+        { id: 'bear', name: 'Bear', emoji: '🐻', color: '#f1e4d7' }
+      ];
       let cloudSaveTimer = null;
       let activatingUserId = null;
 
@@ -1008,6 +1058,7 @@ const supabaseClient = window.supabase.createClient(
         if (currentUser && currentUser.id === user.id && !document.getElementById('app').classList.contains('hidden')) return;
         activatingUserId = user.id;
         currentUser = user;
+        selectedProfileAvatarId = null;
         const message = document.getElementById('auth-message');
         message.textContent = 'Loading your saved schedule…';
         try {
@@ -1029,6 +1080,7 @@ const supabaseClient = window.supabase.createClient(
 
       function showSignedOut() {
         currentUser = null;
+        selectedProfileAvatarId = null;
         clearTimeout(cloudSaveTimer);
         document.getElementById('app').classList.add('hidden');
         document.getElementById('auth-screen').classList.remove('hidden');
@@ -1396,6 +1448,10 @@ const supabaseClient = window.supabase.createClient(
       }
 
       function renderHeaderSubtitle() {
+        if (activeTab === 'profile') {
+          document.getElementById('header-subtitle').textContent = 'Your name, nickname, and avatar';
+          return;
+        }
         const today = toDateKey(new Date());
         const studied = getStudiedMinForDate(today);
         const goalMin = state.settings.dailyGoalHours * 60;
@@ -2356,11 +2412,43 @@ const supabaseClient = window.supabase.createClient(
           container.innerHTML = renderWeekView();
         } else if (activeTab === 'subjects') {
           container.innerHTML = renderSubjectsView();
+        } else if (activeTab === 'profile') {
+          container.innerHTML = renderProfileView();
         } else {
           container.innerHTML = renderPlanView();
           bindPlanInputs();
         }
         updateTimerUI();
+      }
+
+      function renderProfileView() {
+        const metadata = currentUser && currentUser.user_metadata ? currentUser.user_metadata : {};
+        const savedAvatarId = metadata.profile_avatar_id;
+        const avatarId = PROFILE_AVATARS.some(avatar => avatar.id === savedAvatarId)
+          ? savedAvatarId
+          : PROFILE_AVATARS[0].id;
+        selectedProfileAvatarId = selectedProfileAvatarId || avatarId;
+        const fullName = metadata.full_name || '';
+        const nickname = metadata.nickname || '';
+        const avatarButtons = PROFILE_AVATARS.map(avatar => {
+          const isSelected = avatar.id === selectedProfileAvatarId;
+          return '<button type="button" data-profile-avatar="' + avatar.id + '" aria-pressed="' + isSelected + '" aria-label="Choose ' + escapeHtml(avatar.name) + ' avatar" class="profile-avatar-option ' + (isSelected ? 'profile-avatar-selected' : '') + '">' +
+            '<span class="profile-avatar-picture" style="background-color:' + avatar.color + ';">' + avatar.emoji + '</span>' +
+            '<span class="profile-avatar-label">' + escapeHtml(avatar.name) + '</span></button>';
+        }).join('');
+        return '<section class="space-y-5 fade-in">' +
+          '<div class="app-card p-5 sm:p-7 space-y-5">' +
+            '<div><h2 class="text-lg font-semibold">Your profile</h2><p class="text-sm text-[var(--muted-foreground)] mt-1">Choose an avatar and set the name and nickname you want to use.</p></div>' +
+            '<form id="profile-form" class="space-y-5">' +
+              '<div><div class="text-sm font-medium mb-3">Profile picture</div><div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3" role="group" aria-label="Choose a profile avatar">' + avatarButtons + '</div></div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">' +
+                '<label class="block text-xs font-medium text-[var(--muted-foreground)]">Name<input id="profile-full-name" type="text" maxlength="80" value="' + escapeHtml(fullName) + '" placeholder="Your name" class="field-input h-10 px-3.5 text-sm mt-1.5" /></label>' +
+                '<label class="block text-xs font-medium text-[var(--muted-foreground)]">Nickname<input id="profile-nickname" type="text" maxlength="40" value="' + escapeHtml(nickname) + '" placeholder="What should we call you?" class="field-input h-10 px-3.5 text-sm mt-1.5" /></label>' +
+              '</div>' +
+              '<div class="flex items-center gap-3"><button type="submit" class="btn-primary h-10 px-4 text-sm">Save profile</button><span id="profile-status" class="text-xs text-[var(--muted-foreground)]" aria-live="polite"></span></div>' +
+            '</form>' +
+          '</div>' +
+        '</section>';
       }
 
       function bindTodayInputs() {
@@ -2556,6 +2644,17 @@ const supabaseClient = window.supabase.createClient(
 
       // --- Event Delegation ---
       document.addEventListener('click', e => {
+        const avatarButton = e.target.closest('[data-profile-avatar]');
+        if (avatarButton) {
+          selectedProfileAvatarId = avatarButton.dataset.profileAvatar;
+          document.querySelectorAll('[data-profile-avatar]').forEach(button => {
+            const selected = button.dataset.profileAvatar === selectedProfileAvatarId;
+            button.classList.toggle('profile-avatar-selected', selected);
+            button.setAttribute('aria-pressed', String(selected));
+          });
+          return;
+        }
+
         // Close modal backdrop or X
         const closeBtn = e.target.closest('[data-close-modal]');
         if (closeBtn) {
@@ -3146,6 +3245,31 @@ const supabaseClient = window.supabase.createClient(
         closeModal('settings-modal');
         render();
         showToast('All study subjects cleared');
+      });
+
+      document.addEventListener('submit', async e => {
+        if (!e.target || e.target.id !== 'profile-form') return;
+        e.preventDefault();
+        if (!currentUser) return;
+        const status = document.getElementById('profile-status');
+        const fullName = document.getElementById('profile-full-name').value.trim();
+        const nickname = document.getElementById('profile-nickname').value.trim();
+        const avatarId = selectedProfileAvatarId || (currentUser.user_metadata && currentUser.user_metadata.profile_avatar_id) || PROFILE_AVATARS[0].id;
+        status.textContent = 'Saving profile…';
+        const { data, error } = await supabaseClient.auth.updateUser({ data: {
+          ...(currentUser.user_metadata || {}),
+          full_name: fullName,
+          nickname,
+          profile_avatar_id: avatarId
+        } });
+        if (error) {
+          status.textContent = 'Could not save profile: ' + error.message;
+          return;
+        }
+        currentUser = data.user;
+        selectedProfileAvatarId = null;
+        render();
+        showToast('Profile saved');
       });
 
       // Keyboard shortcuts
