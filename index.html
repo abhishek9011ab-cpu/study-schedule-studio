@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#47745e" />
   <meta name="description" content="Plan your study schedule and track focus sessions." />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -872,14 +872,8 @@ const supabaseClient = window.supabase.createClient(
         const dailyNotes = {};
         dailyNotes[today] = { energy: 4, text: 'Morning Medicine and ENT subjects done before Clinical Posting. Revise Surgery hernias and OBG flowcharts this afternoon.' };
 
-        const template = [
-          { subjectId: 'subj_med', title: 'Medicine theory + case notes', start: '06:30', end: '08:00', priority: 'high', notes: '' },
-          { subjectId: 'subj_ent', title: 'ENT short subject + MCQs', start: '08:00', end: '08:45', priority: 'normal', notes: '' },
-          { subjectId: 'subj_surg', title: 'Surgery core topic + PYQs', start: '14:00', end: '15:30', priority: 'high', notes: '' },
-          { subjectId: 'subj_obg', title: 'OBG topic review', start: '16:00', end: '17:15', priority: 'normal', notes: '' },
-          { subjectId: 'subj_paeds', title: 'Paediatrics revision', start: '18:00', end: '19:00', priority: 'normal', notes: '' },
-          { subjectId: 'subj_ophth', title: 'Ophthalmology short subject', start: '19:30', end: '20:15', priority: 'normal', notes: '' },
-        ];
+        // Start with no saved templates. Users can create their own from the Today page.
+        const template = [];
 
         return {
           subjects,
@@ -896,6 +890,15 @@ const supabaseClient = window.supabase.createClient(
           },
         };
       }
+
+      const PREINSTALLED_TEMPLATE_TITLES = new Set([
+        'Medicine theory + case notes',
+        'ENT short subject + MCQs',
+        'Surgery core topic + PYQs',
+        'OBG topic review',
+        'Paediatrics revision',
+        'Ophthalmology short subject'
+      ]);
 
       function normalizeState(parsed) {
         const defaults = buildDefaultState();
@@ -930,7 +933,8 @@ const supabaseClient = window.supabase.createClient(
         parsed.subjects = curriculumSubjects.concat(customSubjects);
         parsed.routineBlocks = Array.isArray(parsed.routineBlocks) ? parsed.routineBlocks : defaults.routineBlocks;
         parsed.dailyNotes = parsed.dailyNotes || {};
-        parsed.template = Array.isArray(parsed.template) ? parsed.template : [];
+        parsed.template = (Array.isArray(parsed.template) ? parsed.template : [])
+          .filter(tpl => !PREINSTALLED_TEMPLATE_TITLES.has(String(tpl && tpl.title || '').trim()));
         parsed.settings = Object.assign({ dailyGoalHours: 6, focusMin: 25, shortMin: 5, longMin: 15, sound: true }, parsed.settings || {});
         return parsed;
       }
