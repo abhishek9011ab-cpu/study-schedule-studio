@@ -179,6 +179,7 @@
       font-size: 1.55rem;
     }
     .profile-avatar-label { font-size: 0.65rem; color: var(--muted-foreground); text-align: center; }
+    #header-profile-avatar { width: 2.15rem; height: 2.15rem; font-size: 1.1rem; }
 
     /* Minimal modern toggle switch */
     .switch-input {
@@ -304,10 +305,15 @@
             <h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-tight truncate">Study Schedule</h1>
             <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">Daily planner &amp; focus tracker</p>
           </div>
+          <button id="header-profile" type="button" data-open-profile
+            class="flex items-center gap-2 rounded-xl border border-subtle bg-[var(--card)] px-2 py-1.5 hover:border-[var(--primary)] transition-colors min-w-0 max-w-[170px]">
+            <span id="header-profile-avatar" class="profile-avatar-picture shrink-0" style="background-color:#fce7f3;">🌸</span>
+            <span class="min-w-0 text-left"><span id="header-profile-name" class="block text-xs font-semibold truncate">Your profile</span><span id="header-profile-nickname" class="block text-[10px] text-[var(--muted-foreground)] truncate">Set a name</span></span>
+          </button>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-settings" type="button" title="Settings &amp; data" aria-label="Settings and data"
+          <button id="btn-settings" type="button" title="Settings" aria-label="Settings"
             class="btn-soft h-9 w-9 flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
@@ -623,7 +629,7 @@
     <div class="modal-backdrop absolute inset-0" data-close-modal="settings-modal"></div>
     <div class="modal-sheet relative w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto fade-in">
       <div class="flex items-center justify-between px-6 py-4 border-b border-subtle">
-        <h2 class="text-base font-semibold tracking-[-0.01em]">Settings &amp; data</h2>
+        <h2 class="text-base font-semibold tracking-[-0.01em]">Settings</h2>
         <button type="button" data-close-modal="settings-modal" aria-label="Close" class="btn-icon w-8 h-8">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -672,7 +678,7 @@
           </button>
         </div>
 
-        <div class="space-y-2.5 pt-4 border-t border-subtle">
+        <div class="hidden space-y-2.5 pt-4 border-t border-subtle">
           <div class="text-xs font-medium text-[var(--muted-foreground)]">Backup &amp; reset</div>
           <div class="grid grid-cols-2 gap-2">
             <button id="btn-export" type="button" class="btn-soft h-9 px-3 text-xs">Export JSON</button>
@@ -1458,6 +1464,16 @@ const supabaseClient = window.supabase.createClient(
         const pct = goalMin > 0 ? Math.min(100, Math.round((studied / goalMin) * 100)) : 0;
         const sub = document.getElementById('header-subtitle');
         sub.textContent = `Today: ${minToDuration(studied)} of ${formatHoursShort(goalMin)} goal · ${pct}%`;
+      }
+
+      function renderHeaderProfile() {
+        const metadata = currentUser && currentUser.user_metadata ? currentUser.user_metadata : {};
+        const avatar = PROFILE_AVATARS.find(item => item.id === metadata.profile_avatar_id) || PROFILE_AVATARS[0];
+        const name = metadata.full_name || metadata.name || (currentUser && currentUser.email ? currentUser.email.split('@')[0] : '') || 'Your profile';
+        document.getElementById('header-profile-avatar').textContent = avatar.emoji;
+        document.getElementById('header-profile-avatar').style.backgroundColor = avatar.color;
+        document.getElementById('header-profile-name').textContent = name;
+        document.getElementById('header-profile-nickname').textContent = metadata.nickname ? '@' + metadata.nickname : 'Edit your profile';
       }
 
       function renderTodayView() {
@@ -2403,6 +2419,7 @@ const supabaseClient = window.supabase.createClient(
 
       function render() {
         renderTabs();
+        renderHeaderProfile();
         renderHeaderSubtitle();
         const container = document.getElementById('main-content');
         if (activeTab === 'today') {
@@ -2644,6 +2661,13 @@ const supabaseClient = window.supabase.createClient(
 
       // --- Event Delegation ---
       document.addEventListener('click', e => {
+        const profileButton = e.target.closest('[data-open-profile]');
+        if (profileButton) {
+          activeTab = 'profile';
+          render();
+          return;
+        }
+
         const avatarButton = e.target.closest('[data-profile-avatar]');
         if (avatarButton) {
           selectedProfileAvatarId = avatarButton.dataset.profileAvatar;
